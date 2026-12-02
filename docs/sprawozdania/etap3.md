@@ -70,13 +70,17 @@ Niezależnie od żądań osobny wątek co 1 s wysyła `GET` i odbiera zdarzenia 
 
 ## 4. Kluczowy fragment kodu / Konfiguracja
 
-Adresy `/on` i `/off` wymagane w instrukcji (`server/app/routes.py`):
+Adresy `/on` i `/off` wymagane w instrukcji (`server/app/routes.py`). Gdy jasność wynosi 0 % (potencjometr skręcony do zera), samo włączenie wyjścia nie zapaliłoby diody, dlatego `/on` ustawia wtedy także 100 %:
 
 ```python
 # Zgodność z instrukcją (etap 3): http://[IP_MALINY]:5000/on
 @bp.get("/on")
 def on():
-    return jsonify(_device().set_state(on=True))
+    device = _device()
+    state = device.snapshot()
+    # Przy jasności 0 % (np. potencjometr skręcony do zera) dioda by nie zaświeciła
+    pwm = 100 if state.get("mode") == "MANUAL" and state.get("pwm") == 0 else None
+    return jsonify(device.set_state(on=True, pwm=pwm))
 
 
 @bp.get("/off")
@@ -132,11 +136,12 @@ Uruchomienie na Raspberry Pi:
 
 ```bash
 git clone https://github.com/kotoanidev/szkola-zdalne-sterowanie.git
+bash szkola-zdalne-sterowanie/server/deploy/instaluj.sh     # venv, biblioteki, pytest, wykrycie FT232R
 cd szkola-zdalne-sterowanie/server
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
 SERIAL_PORT=/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_<numer>-if00-port0 PORT=5000 .venv/bin/python -m app
 ```
+
+Z komputera szkolnego to samo robi jedno polecenie `tools\rpi-tymczasowo.ps1 -Akcja Wgraj`: kopiuje ostatni commit na Raspberry Pi przez SSH (tymczasowy klucz, usuwany po pracy) i uruchamia `instaluj.sh`.
 
 Konfiguracja jest wyłącznie w zmiennych środowiskowych (`SERIAL_PORT`, `PORT`), a dla autostartu – w pliku `/etc/default/zdalne-sterowanie`, więc ten sam kod działa bez zmian na wspólnym Raspberry Pi i w trybie symulacji.
 
@@ -149,8 +154,13 @@ Rozszerzenia etapu 3:
 
 <!-- Wpisać tylko to, co faktycznie się wydarzyło: konto i uzgodnienia z drugą grupą, nadanie adresu IP, instalacja pakietów, pierwsze połączenie z płytką, ewentualne problemy z siecią szkolną (port 5000, izolacja urządzeń), uprawnienia do portu szeregowego. -->
 
+- **Test serwera z płytką przed wgraniem na Raspberry Pi (02.12.2026):** na komputerze szkolnym (Windows 11) serwer uruchomiono z przenośnym Pythonem 3.11.9 (Flask 3.1.3, pyserial 3.5, pytest 9.2.0) i płytką ATB podłączoną kablem USB. `pytest`: 30 testów zaliczonych, 13 pominiętych (testy simavr wymagają Linuksa). Serwer sam znalazł konwerter FT232R (port COM8) i połączył się z firmware 0.10.0; `/api/health` zwrócił `"connected": true`, a mikrokontroler potwierdzał odpowiedzią `OK` każde `/on`, `/off` i zmianę jasności. Temperatura z DS18B20: 24,7–25,2 °C.
 - **Co poszło zgodnie z planem:** [DO UZUPEŁNIENIA]
-- **Napotkane trudności i sposób ich rozwiązania:** [DO UZUPEŁNIENIA]
+- **Napotkane trudności i sposób ich rozwiązania:**
+  - Potencjometr P1 był skręcony do zera, więc jasność wynosiła 0 % i `/on` włączał wyjście, ale dioda nie świeciła. Poprawiliśmy serwer: `/on` w trybie ręcznym przy jasności 0 % ustawia też 100 % (dwa nowe testy w `server/tests/test_api.py`).
+  - Podczas testu 02.12.2026 dioda LED8 nie zmieniała jasności przy 10, 50 i 100 %, a naciśnięcie K1 i obrót P1 nie wysyłały zdarzeń `EVT BTN` i `EVT POT`, chociaż UART i czujnik DS18B20 działały. Na zdjęciach płytki okazało się, że końce dwóch przewodów były wpięte w złe miejsca: przewód z PD5 szedł do listwy J39 „PWM1” układu L293D zamiast do LED8, a przewód z potencjometru – do złącza J25 przy LED8 zamiast do PA0 (dioda świeciła wtedy stale słabo, zasilana z suwaka potencjometru). Po przepięciu LED8 gasła i zapalała się na `/off` i `/on` oraz zmieniała jasność 10 / 50 / 100 %, a każde naciśnięcie K1 dawało `EVT BTN`. Potencjometr nadal nie zmieniał odczytu (`pot=0`, brak `EVT POT`). [DO UZUPEŁNIENIA: przyczyna i naprawa potencjometru]
+  - Odłączenie kabla USB podczas pracy serwera (przy przepinaniu przewodów): serwer zgłosił utratę połączenia, a po ponownym podłączeniu sam połączył się z płytką (R7).
+  - [DO UZUPEŁNIENIA: problemy przy uruchomieniu na Raspberry Pi]
 
 ## 6. Wnioski i weryfikacja działania
 

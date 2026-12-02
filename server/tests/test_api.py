@@ -22,6 +22,22 @@ def test_on_off_compat(client, device):
     assert r.json["on"] is False and not sim.on
 
 
+def test_on_at_zero_brightness_sets_full(client, device):
+    _, sim = device
+    client.post("/api/state", json={"on": False, "pwm": 0})
+    r = client.get("/on")
+    assert (r.json["on"], r.json["pwm"]) == (True, 100)
+    assert (sim.on, sim.pwm) == (True, 100)
+
+
+def test_on_keeps_brightness(client, device):
+    _, sim = device
+    client.post("/api/state", json={"on": False, "pwm": 40})
+    r = client.get("/on")
+    assert (r.json["on"], r.json["pwm"]) == (True, 40)
+    assert sim.pwm == 40
+
+
 def test_get_state(client):
     r = client.get("/api/state?refresh=1")
     assert r.status_code == 200

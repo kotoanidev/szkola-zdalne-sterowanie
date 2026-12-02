@@ -230,6 +230,8 @@ groups                     # użytkownik musi należeć do grupy dialout (dostę
 .venv/bin/python -m app    # start na porcie 5000, konwerter wykrywany automatycznie
 ```
 
+Na Raspberry Pi wszystkie te kroki (venv, biblioteki, testy, wykrycie FT232R) robi `bash server/deploy/instaluj.sh`; z komputera szkolnego kod wgrywa i instaluje `tools\rpi-tymczasowo.ps1 -Akcja Wgraj`.
+
 Na wspólnym Raspberry Pi (etap 3) port szeregowy wskazujemy zawsze ręcznie, np. `SERIAL_PORT=/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_...-if00-port0 .venv/bin/python -m app`, żeby serwer nie otworzył konwertera drugiej grupy – patrz [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md).
 
 Test z innego komputera w sieci: `http://[IP_MALINY]:5000/on`, a strona WWW: `http://[IP_MALINY]:5000/`.

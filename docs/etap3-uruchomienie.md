@@ -2,6 +2,20 @@
 
 Lista kroków na zajęcia z Raspberry Pi (termin etapu: **śr. 09.12.2026**). Po każdym kroku zapisujemy wynik – lista danych do sprawozdania jest w kroku 8. Ogólny opis serwera: README, rozdz. „Serwer na Raspberry Pi”.
 
+## Stan prac (02.12.2026)
+
+Zrobione na komputerze szkolnym z płytką ATB podłączoną przez USB (Windows, przenośny Python 3.11.9 w `%TEMP%`, usunięty po pracy):
+- `pytest`: 30 testów zaliczonych, 13 pominiętych (simavr tylko na Linuksie),
+- serwer sam wykrył FT232R i połączył się z firmware 0.10.0; po odłączeniu i podłączeniu USB połączył się ponownie (R7),
+- LED8 reaguje na `/on`, `/off` i jasność 10 / 50 / 100 %; `/on` przy jasności 0 % ustawia 100 % (poprawka serwera z tego dnia),
+- K1 wysyła `EVT BTN`, DS18B20 podaje temperaturę,
+- przewody na płytce poprawione (opis w `docs/sprzet.md`, rozdz. 3).
+
+Zostało:
+1. **Potencjometr P1:** brak odczytu (`pot=0`, brak `EVT POT`) – sprawdzić pomarańczowy przewód POT → PA0 (`docs/sprzet.md`, rozdz. 6).
+2. **Raspberry Pi** – kroki 0–7 poniżej: ustalenia z drugą grupą, dostęp SSH, `-Akcja Wgraj`, weryfikacja z komputera ucznia, autostart.
+3. Wyniki z Raspberry Pi do `docs/sprawozdania/etap3.md`, przypięcie wersji bibliotek w `server/requirements.txt` (CLAUDE.md), `.docx` sprawozdania.
+
 ## Raspberry Pi jest wspólne z inną grupą
 
 Na Raspberry Pi 5 jest już projekt innej grupy. Dlatego:
@@ -56,23 +70,29 @@ ls -l /dev/serial/by-id/                                 # konwertery USB-UART P
 
 Brak `git` albo `venv`: `sudo apt install -y git python3-venv` – tylko instalacja, bez `upgrade`, za zgodą drugiej grupy.
 
-## 4. Instalacja serwera
+## 4. Wgranie kodu i instalacja serwera
 
-```bash
-cd ~
-git clone https://github.com/kotoanidev/szkola-zdalne-sterowanie.git
-cd szkola-zdalne-sterowanie/server
-python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest             # R8: oczekiwane „passed”, testy simavr „skipped”
-.venv/bin/pip freeze                   # wersje Flask i pyserial – do sprawozdania i do przypięcia w requirements.txt
-```
+Jedno z dwóch – wynik jest ten sam:
 
-Wszystko (biblioteki w `.venv`) zostaje w naszym katalogu i nie wpływa na projekt drugiej grupy.
+- **z komputera szkolnego** (po kroku 2; może to zrobić agent Claude Code) – kopiuje ostatni commit do `~/szkola-zdalne-sterowanie` i od razu uruchamia instalację:
+
+  ```
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wgraj
+  ```
+
+- **na Raspberry Pi** (potrzebny dostęp do GitHuba):
+
+  ```bash
+  cd ~
+  git clone https://github.com/kotoanidev/szkola-zdalne-sterowanie.git
+  bash szkola-zdalne-sterowanie/server/deploy/instaluj.sh
+  ```
+
+Skrypt `server/deploy/instaluj.sh` nie używa `sudo`: sprawdza Pythona (3.11+), tworzy `.venv`, instaluje biblioteki, uruchamia `pytest` (R8: oczekiwane „passed”, testy simavr „skipped”), wypisuje wersje do sprawozdania, znajduje nasz FT232R w `/dev/serial/by-id/` i sprawdza, czy port 5000 jest wolny. Na końcu podaje gotowe polecenie uruchomienia. Wszystko (biblioteki w `.venv`) zostaje w naszym katalogu i nie wpływa na projekt drugiej grupy. Pakiety pobiera z internetu (pypi.org).
 
 ## 5. Podłączenie płytki ATB i pierwsze uruchomienie
 
-1. Kabel USB A–B: port USB Raspberry Pi → gniazdo USB-B płytki ATB. Program na płytce zostaje z etapu 2 (wgrany z `F_CPU=11059200UL`), niczego nie wgrywamy.
+1. Przed podłączeniem sprawdzić przewody na płytce według `docs/sprzet.md`, rozdz. 3 (PD5 → LED8, KEY1 → PD2, POT → PA0, 1Wire → PD3) – płytka jest używana także przez inne osoby i przewody bywają wyjęte. Kabel USB A–B: port USB Raspberry Pi → gniazdo USB-B płytki ATB. Program na płytce zostaje z etapu 2 (firmware 0.10.0, wgrany z `F_CPU=11059200UL`), niczego nie wgrywamy.
 2. Znaleźć nasz konwerter – nowy wpis w porównaniu z krokiem 3:
 
    ```bash
@@ -99,7 +119,7 @@ W przeglądarce innego komputera w sieci (albo `curl.exe` w PowerShell); `[PORT]
 | Adres | Oczekiwany wynik |
 |---|---|
 | `http://[IP_MALINY]:[PORT]/api/health` | `"connected": true`, `"port"` = nasz FT232R, `"firmware": "0.10.0"` |
-| `http://[IP_MALINY]:5000/on` | **LED8 świeci**, w odpowiedzi `"on": true` – kryterium z instrukcji |
+| `http://[IP_MALINY]:5000/on` | **LED8 świeci**, w odpowiedzi `"on": true` – kryterium z instrukcji; przy jasności 0 % (P1 skręcony do zera) `/on` ustawia sam 100 % |
 | `http://[IP_MALINY]:[PORT]/off` | LED8 gaśnie, `"on": false` |
 | `http://[IP_MALINY]:[PORT]/api/state` | stan z temperaturą (`temp`) |
 | K1 na płytce, potem `/api/state` | zmieniony stan `on` |

@@ -75,7 +75,7 @@ Zasady: serwer wysyła jedną komendę naraz i czeka na odpowiedź (limit 500 ms
 | Metoda | Ścieżka | Opis |
 |---|---|---|
 | GET | `/` | interfejs WWW |
-| GET | `/on`, `/off` | zgodność z instrukcją (etap 3); zwraca stan w JSON |
+| GET | `/on`, `/off` | zgodność z instrukcją (etap 3); zwraca stan w JSON. `/on` w trybie MANUAL przy jasności 0 % ustawia też 100 %, żeby dioda na pewno zaświeciła |
 | GET | `/api/state` | stan i pomiary z ostatniego odczytu; `?refresh=1` – odczyt od razu (`GET` do MCU) |
 | POST | `/api/state` | zmiana stanu, np. `{"on": true, "pwm": 60, "mode": "AUTO", "tlim": 45}` (pola opcjonalne, wykonywane w kolejności on, pwm, mode, tlim) |
 | GET | `/api/events` | strumień Server-Sent Events |

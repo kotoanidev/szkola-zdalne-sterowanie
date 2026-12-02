@@ -209,7 +209,7 @@ Do ustalenia:
 - Zasady sieci szkolnej: sposób nadania adresu IP, dostępność portu 5000, ewentualna izolacja urządzeń, dostęp Raspberry Pi do internetu (pytania: docs/etap3-uruchomienie.md, krok 0).
 - Podział wspólnego Raspberry Pi 5 z drugą grupą: konto, port HTTP, restarty (docs/etap3-uruchomienie.md, krok 0).
 - Wersja systemu na Raspberry Pi 5 – do zapisania na zajęciach.
-- Zworki J39/J40 na płytce ATB (docs/sprzet.md, rozdz. 6).
+- Potencjometr P1 na płytce ATB: po przepięciu przewodu na PA0 (02.12.2026) brak odczytu – docs/sprzet.md, rozdz. 6.
 - Sterownik USBasp na komputerze szkolnym i to, który avrdude (8.0 czy 5.10) z nim współpracuje.
 - Forma i termin oddawania sprawozdań (wydruk / plik; czy w dniu terminu etapu).
 
@@ -219,5 +219,6 @@ Ustalone:
 - Płytka ATB z ATmega32A zamiast ATmega8 od etapu 2: etap 2 zaliczony przez prowadzącego.
 - Fusebity ATmega32A: kwarc 11,0592 MHz, lfuse `0xFF`, hfuse `0xDF` (18.11.2026).
 - Polaryzacja diod LED na ATB (świecą stanem niskim), pull-up linii 1-Wire, zworka ARST (18.11.2026).
+- Zworki J39/J40 (PWM układu L293D): bez zworek, nieużywane (02.12.2026).
 - Fotorezystor do trybu AUTO: dokładamy do PA1 w etapie 4.
 - Model Raspberry Pi: Raspberry Pi 5, wspólne z inną grupą, która ma na nim własny projekt.

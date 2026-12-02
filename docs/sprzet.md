@@ -54,6 +54,12 @@ Piny, których **nie używamy**, bo płytka ma na nich inne układy albo funkcje
 6. Zostawić założone: JP6, JP7 (UART), J25 przy PC0 (LED1), zworki JK1–JK3 (kwarc), VCCIO na „TTL”, ARST (JP8).
 7. Przewody przekładać przy odłączonym kablu USB.
 
+Wskazówki ze zdjęć płytki (02.12.2026):
+- Przewody: żółty PD5 → J25 rząd LED8 (pin od strony diod), czerwony PD2 → KEY1, brązowy PD3 → 1Wire, pomarańczowy POT → PA0.
+- Listwa PORT D (nad mikrokontrolerem, przy odbiorniku IR): pin 7 przy odbiorniku IR, pin 0 przy napisach TxD / RxD.
+- J25 (listwa PORT C obok diod LED1–LED8): rząd LED8 = PC7. Przewód z PD5 wpinamy w pin od strony diod, a zworki w tym rzędzie ma nie być.
+- **Pomyłka z 02.12.2026:** listwa J39 „PWM1” przy układzie L293D (pod wyświetlaczem 7-segmentowym) to wejście sterownika silników, nie LED8. Żółty przewód był tam wpięty, a pomarańczowy z POT – w J25 przy LED8; dioda świeciła wtedy stale słabo, zasilana z suwaka potencjometru.
+
 [DO UZUPEŁNIENIA: zdjęcie płytki po wykonaniu połączeń]
 
 ## 4. Zasilanie i USB
@@ -88,11 +94,13 @@ Odczyt 18.11.2026 (tylko odczyt, `make read-fuses` oraz lock bity):
 | Układ i sygnatura | `make check` → `1E 95 02` (ATmega32/32A) | ✅ `1E 95 02` (18.11.2026) |
 | Fusebity | `make read-fuses` | ✅ lfuse `0xFF`, hfuse `0xDF`, lock `0xFF` – kwarc, `F_CPU = 11059200UL` (rozdz. 5) |
 | Polaryzacja diod | dioda statusu ma krótko błyskać co ok. 1 s (`LED_ACTIVE_LOW 1` w `pinout.h`) | ✅ LED1 błyska poprawnie – diody świecą stanem niskim |
-| Przyciski | K1 → `EVT BTN` | ✅ K1 przełącza LED8 i wysyła `EVT BTN` |
+| Przyciski | K1 → `EVT BTN` | ✅ K1 przełącza LED8 i wysyła `EVT BTN` (także 02.12.2026) |
+| Potencjometr P1 | obrót P1 → `EVT POT`, zmiana `pot` w `GET` | ❌ 02.12.2026: po przepięciu pomarańczowego przewodu na PORT A rząd 0 brak `EVT POT`, stale `pot=0`. Do sprawdzenia: czy przewód jest w pinie PA0 od strony mikrokontrolera (a nie wyświetlacza), czy w rzędzie 0 nie ma zworki J30, napięcie na pinie POT przy obrocie P1 (multimetr, 0–5 V) |
+| Dioda LED8 (PWM z PD5) | `/on`, `/off`, jasność 10 / 50 / 100 % | ✅ 02.12.2026 (serwer Flask, Windows) |
 | USB | FT232R i USBasp jednocześnie | ✅ oba widoczne na jednym kablu (Linux: `/dev/ttyUSB0` i USBasp) [DO UZUPEŁNIENIA: Windows, Menedżer urządzeń] |
 | Pull-up linii 1-Wire | odpowiedź `GET` bez `temp=ERR` | ✅ `temp=25.9` |
 | Zworka ARST | otwarcie portu → `EVT BOOT reset=EXT` | ✅ założona |
-| Zworki J39/J40 | oględziny | [DO UZUPEŁNIENIA] |
+| Zworki J39/J40 | oględziny | ✅ 02.12.2026 (zdjęcie): bez zworek; nic do nich nie wpinamy |
 
 ## 7. Etap 1 – płytka stykowa z ATmega8 (bez zmian)
 

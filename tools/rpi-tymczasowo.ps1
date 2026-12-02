@@ -9,17 +9,21 @@
 #
 # Uzycie (z katalogu glownego repozytorium):
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Zaloguj -Adres ADRES -Uzytkownik KONTO
+#   powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wgraj
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wykonaj -Polecenie "uname -a"
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Status
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wyloguj
 #
+# Wgraj = kopia biezacego commita (git archive HEAD) do ~/szkola-zdalne-sterowanie
+# na Raspberry Pi i uruchomienie server/deploy/instaluj.sh. Gdy na Raspberry Pi
+# jest klon gita, zamiast kopii robi git pull --ff-only.
 # Wyloguj = usuniecie naszego klucza z ~/.ssh/authorized_keys na Raspberry Pi
 # i skasowanie %TEMP%\rpi-tymczasowy.
 # W -Polecenie nie uzywaj cudzyslowow " (Windows PowerShell 5.1 psuje je
 # w argumentach programow) - tylko apostrofy '.
 
 param(
-    [ValidateSet('Zaloguj', 'Wykonaj', 'Status', 'Wyloguj')]
+    [ValidateSet('Zaloguj', 'Wgraj', 'Wykonaj', 'Status', 'Wyloguj')]
     [string]$Akcja = 'Status',
     [string]$Adres,
     [string]$Uzytkownik,
@@ -49,8 +53,12 @@ switch ($Akcja) {
         if (-not $Adres -or -not $Uzytkownik) {
             throw 'Podaj -Adres (adres IP albo nazwa.local) i -Uzytkownik (konto na Raspberry Pi).'
         }
-        if ($Adres -notmatch '^[A-Za-z0-9.:-]+$' -or $Uzytkownik -notmatch '^[a-z_][a-z0-9_-]*$') {
-            throw 'Niepoprawny adres albo nazwa konta.'
+        if ($Adres -ceq 'ADRES' -or $Uzytkownik -ceq 'KONTO') {
+            throw 'Zamiast ADRES i KONTO wpisz prawdziwy adres Raspberry Pi i nazwe konta.'
+        }
+        # -cmatch: nazwy kont w Linuksie sa malymi literami
+        if ($Adres -notmatch '^[A-Za-z0-9.:-]+$' -or $Uzytkownik -cnotmatch '^[a-z_][a-z0-9_-]*$') {
+            throw 'Niepoprawny adres albo nazwa konta (konto: male litery, cyfry, _ i -).'
         }
         New-Item -ItemType Directory -Force $Baza | Out-Null
         # Czy %USERPROFILE%\.ssh byl przed logowaniem (Wyloguj ostrzeze, jesli powstal)
@@ -94,6 +102,33 @@ switch ($Akcja) {
         Write-Host 'Agent laczy sie poleceniem:'
         Write-Host "  ssh.exe -F `"$Konfig`" -o BatchMode=yes rpi 'POLECENIE'"
         Write-Host 'Po pracy koniecznie: -Akcja Wyloguj'
+    }
+    'Wgraj' {
+        if (-not (Test-Path $NaRpi)) { throw 'Brak dostepu - najpierw -Akcja Zaloguj.' }
+        $repo = Split-Path -Parent $PSScriptRoot
+        $cel = 'szkola-zdalne-sterowanie'
+        if (git -C $repo status --porcelain) {
+            Write-Warning 'Sa niezatwierdzone zmiany - na Raspberry Pi trafi tylko ostatni commit.'
+        }
+        Polacz-Kluczem "test -d ~/$cel/.git"
+        if ($LASTEXITCODE -eq 0) {
+            Write-Host "Na Raspberry Pi jest klon gita - git pull --ff-only"
+            Polacz-Kluczem "git -C ~/$cel pull --ff-only"
+            if ($LASTEXITCODE -ne 0) { throw 'git pull na Raspberry Pi nie powiodl sie.' }
+        } else {
+            $wersja = (git -C $repo rev-parse --short HEAD).Trim()
+            Write-Host "Kopiuje commit $wersja do ~/$cel"
+            & git -C $repo archive --format=tar -o (Join-Path $Baza 'kod.tar') HEAD
+            if ($LASTEXITCODE -ne 0) { throw 'git archive nie powiodl sie.' }
+            Push-Location $Baza
+            try { & scp.exe -F ssh_config -o BatchMode=yes -q kod.tar rpi:kod-zdalne.tar } finally { Pop-Location }
+            if ($LASTEXITCODE -ne 0) { throw 'Kopiowanie na Raspberry Pi nie powiodlo sie.' }
+            Remove-Item (Join-Path $Baza 'kod.tar')
+            Polacz-Kluczem "mkdir -p ~/$cel && tar -xf ~/kod-zdalne.tar -C ~/$cel && rm ~/kod-zdalne.tar && echo $wersja > ~/$cel/WERSJA.txt"
+            if ($LASTEXITCODE -ne 0) { throw 'Rozpakowanie na Raspberry Pi nie powiodlo sie.' }
+        }
+        Polacz-Kluczem "bash ~/$cel/server/deploy/instaluj.sh"
+        exit $LASTEXITCODE
     }
     'Wykonaj' {
         if (-not (Test-Path $Konfig)) { throw 'Brak dostepu - najpierw -Akcja Zaloguj.' }
