@@ -8,6 +8,8 @@ data: 28.10.2026
 # Plan projektu i harmonogram prac
 
 > **Aktualizacja 18.11.2026:** od etapu 2 projekt działa na płytce uruchomieniowej ATNEL ATB 1.05 z mikrokontrolerem ATmega32A (wbudowany konwerter USB-UART FT232RL i programator USBasp, czujnik DS18B20). Etap 1 zostaje bez zmian (ATmega8 na płytce stykowej). Szczegóły: docs/sprzet.md.
+>
+> **Aktualizacja 02.12.2026:** etap 2 zaliczony przez prowadzącego na płytce ATB z ATmega32A. Etap 3 realizujemy na Raspberry Pi 5 – instrukcja krok po kroku: docs/etap3-uruchomienie.md.
 
 ## 1. Temat i cel projektu
 
@@ -93,6 +95,8 @@ Zadania:
 - [M] R10: autostart serwera (systemd),
 - [W] test z innego komputera w LAN, przegląd kodu, sprawozdanie z etapu 3.
 
+Kolejność prac na zajęciach i lista danych do sprawozdania: docs/etap3-uruchomienie.md.
+
 ### Etap 4 – interfejs użytkownika, testy i dokumentacja (do 13.01.2027)
 
 Minimum z instrukcji:
@@ -132,7 +136,7 @@ Zasada: najpierw minimum z instrukcji, potem rozszerzenia według priorytetu. Ro
 **Sprzęt:**
 - etap 1: ATmega8 (DIP-28) na płytce stykowej, programator USBasp, diody LED z rezystorami 330 Ω, przycisk, kondensatory 100 nF,
 - od etapu 2: płytka uruchomieniowa ATNEL ATB 1.05 z ATmega32A-PU, wbudowanym konwerterem USB-UART FT232RL i programatorem USBasp (jeden kabel USB), diodami LED1–LED8, przyciskami K1–K5, potencjometrem P1 i czujnikiem temperatury DS18B20; fotorezystor z rezystorem 10 kΩ dokładany do PA1; przewody połączeniowe,
-- Raspberry Pi 4 lub 5, multimetr.
+- Raspberry Pi 5, multimetr.
 
 Szczegóły: docs/sprzet.md.
 
@@ -150,7 +154,7 @@ Szczegóły: docs/sprzet.md.
  Przeglądarka (komputer / telefon w szkolnej sieci LAN)
         |  HTTP :5000  - strona WWW, API JSON, zdarzenia SSE
         v
- Raspberry Pi 4/5  - Python + Flask + pyserial
+ Raspberry Pi 5    - Python + Flask + pyserial
         |  USB (jeden kabel: zasilanie, port szeregowy, programator)
         v
  Płytka ATB 1.05: FT232RL (USB-UART)
@@ -179,6 +183,7 @@ Przepływ: kliknięcie na stronie → żądanie HTTP do Flaska → komenda tekst
 | Czasy 1-Wire przy 1 MHz na granicy wymagań DS18B20 | brak temperatury (`temp=ERR`) | test w simavr z czasami granicznymi; przy kwarcu zapas czasu jest duży |
 | Prowadzący wymaga ATmega8 | konieczność powrotu do płytki stykowej | uzgodnić przed oddaniem etapu 2; kod różni się tylko pinami i nazwą układu |
 | Dwa źródła zasilania jednocześnie | uszkodzenie portu USB | zasilanie zawsze z jednego źródła |
+| Raspberry Pi wspólne z inną grupą | konflikt portu 5000 lub portu szeregowego, przypadkowa zmiana cudzego projektu | osobne konto lub katalog, `SERIAL_PORT` po numerze seryjnym FT232R, uzgodnienie portu i restartów (docs/etap3-uruchomienie.md) |
 | Jedna osoba implementuje całość | opóźnienia | priorytety rozszerzeń, minimum ma pierwszeństwo, przegląd dwa dni przed terminem |
 | Etap 1 trwa tylko 7 dni | niedotrzymanie terminu | najpierw miganie i przycisk, R1–R2 dopiero potem |
 | Dni wolne w etapach 2 i 4 | mniej czasu na pracę ze sprzętem w szkole | w domu praca na symulatorze, sprzęt testowany w pracowni |
@@ -200,13 +205,19 @@ Etap uznajemy za ukończony, gdy:
 
 ## 10. Kwestie do ustalenia
 
-- ~~Typ czujnika temperatury~~ – ustalone: DS18B20 z płytki ATB (18.11.2026).
-- Dokładna wersja ATmega8 z etapu 1 (ATmega8 / 8A / 8L); od etapu 2 – ATmega32A-PU (napis na układzie).
-- Zgoda prowadzącego na ATmega32A (płytka ATB) zamiast ATmega8 od etapu 2.
-- Fusebity ATmega32A na płytce (RC 1 MHz czy kwarc 11,0592 MHz) – `make read-fuses`.
-- Polaryzacja diod LED na ATB, pull-up linii 1-Wire, zworki ARST i J39/J40 – testy z docs/sprzet.md, rozdz. 6.
-- Fotorezystor do trybu AUTO – na płytce go nie ma.
-- Model Raspberry Pi (4 czy 5) i wersja systemu.
-- Zasady sieci szkolnej: sposób nadania adresu IP, dostępność portu 5000, ewentualna izolacja urządzeń.
+Do ustalenia:
+- Zasady sieci szkolnej: sposób nadania adresu IP, dostępność portu 5000, ewentualna izolacja urządzeń, dostęp Raspberry Pi do internetu (pytania: docs/etap3-uruchomienie.md, krok 0).
+- Podział wspólnego Raspberry Pi 5 z drugą grupą: konto, port HTTP, restarty (docs/etap3-uruchomienie.md, krok 0).
+- Wersja systemu na Raspberry Pi 5 – do zapisania na zajęciach.
+- Zworki J39/J40 na płytce ATB (docs/sprzet.md, rozdz. 6).
 - Sterownik USBasp na komputerze szkolnym i to, który avrdude (8.0 czy 5.10) z nim współpracuje.
 - Forma i termin oddawania sprawozdań (wydruk / plik; czy w dniu terminu etapu).
+
+Ustalone:
+- Czujnik temperatury: DS18B20 z płytki ATB (18.11.2026).
+- Mikrokontroler etapu 1: ATmega8A; od etapu 2: ATmega32A-PU.
+- Płytka ATB z ATmega32A zamiast ATmega8 od etapu 2: etap 2 zaliczony przez prowadzącego.
+- Fusebity ATmega32A: kwarc 11,0592 MHz, lfuse `0xFF`, hfuse `0xDF` (18.11.2026).
+- Polaryzacja diod LED na ATB (świecą stanem niskim), pull-up linii 1-Wire, zworka ARST (18.11.2026).
+- Fotorezystor do trybu AUTO: dokładamy do PA1 w etapie 4.
+- Model Raspberry Pi: Raspberry Pi 5, wspólne z inną grupą, która ma na nim własny projekt.

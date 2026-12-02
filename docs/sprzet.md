@@ -15,7 +15,7 @@
 | Przyciski K1–K5 | listwa J26 KEY1–KEY5 | K1 = przycisk projektu (przewodem do PD2) |
 | Potencjometr P1 (20 kΩ, „203”) | pin „POT” na listwie peryferiów | przewodem do PA0 |
 | Czujnik DS18B20 (U7, TO-92) | pin „1Wire” na listwie peryferiów | przewodem do PD3 |
-| Fotorezystor | – | **brak na płytce**; do PA1 trzeba go dołożyć z rezystorem 10 kΩ (dzielnik jak w rozdz. 7.1) [DO UZUPEŁNIENIA: czy dokładamy] |
+| Fotorezystor | – | **brak na płytce**; do PA1 trzeba go dołożyć z rezystorem 10 kΩ (dzielnik jak w rozdz. 7.1) – dokładamy w etapie 4 (tryb AUTO), w etapie 2 nie był podłączony |
 | Przycisk RESET, złącze ISP (KANDA) | – | bez zmian |
 
 Nieużywane (zostają w stanie z płytki): LCD 16×2, wyświetlacz 4×7-segmentowy, enkoder (niewlutowany), buzzer, RS485 (SN75176), RTC PCF8563, EEPROM 24C04, L293D, ULN2803, odbiornik IR, złącze ATB-MICROPORT.
@@ -50,7 +50,7 @@ Piny, których **nie używamy**, bo płytka ma na nich inne układy albo funkcje
 2. Przewód: **J26 KEY1** → **PD2**.
 3. Przewód: pin **1Wire** (listwa peryferiów) → **PD3**.
 4. Zdjąć zworki J30 nr 0 i 1. Przewód: pin **POT** → **PA0**. Pin POT jest w rzędzie 13 pinów pod wyświetlaczem 7-segmentowym: SW, A, B, BUZ, **POT** (5. od lewej), **1Wire** (6.), TX, DE, RX, GND, BAT, INT.
-5. Fotorezystor z rezystorem 10 kΩ → **PA1** (jeśli dokładamy).
+5. Fotorezystor z rezystorem 10 kΩ → **PA1** (w etapie 4).
 6. Zostawić założone: JP6, JP7 (UART), J25 przy PC0 (LED1), zworki JK1–JK3 (kwarc), VCCIO na „TTL”, ARST (JP8).
 7. Przewody przekładać przy odłączonym kablu USB.
 
@@ -88,7 +88,7 @@ Odczyt 18.11.2026 (tylko odczyt, `make read-fuses` oraz lock bity):
 | Układ i sygnatura | `make check` → `1E 95 02` (ATmega32/32A) | ✅ `1E 95 02` (18.11.2026) |
 | Fusebity | `make read-fuses` | ✅ lfuse `0xFF`, hfuse `0xDF`, lock `0xFF` – kwarc, `F_CPU = 11059200UL` (rozdz. 5) |
 | Polaryzacja diod | dioda statusu ma krótko błyskać co ok. 1 s (`LED_ACTIVE_LOW 1` w `pinout.h`) | ✅ LED1 błyska poprawnie – diody świecą stanem niskim |
-| Przyciski | K1 → `EVT BTN` | ❌ brak reakcji na K1 (18.11.2026) – do wyjaśnienia: przewód KEY1 → PD2, czy K1 zwiera do GND |
+| Przyciski | K1 → `EVT BTN` | ✅ K1 przełącza LED8 i wysyła `EVT BTN` |
 | USB | FT232R i USBasp jednocześnie | ✅ oba widoczne na jednym kablu (Linux: `/dev/ttyUSB0` i USBasp) [DO UZUPEŁNIENIA: Windows, Menedżer urządzeń] |
 | Pull-up linii 1-Wire | odpowiedź `GET` bez `temp=ERR` | ✅ `temp=25.9` |
 | Zworka ARST | otwarcie portu → `EVT BOOT reset=EXT` | ✅ założona |
@@ -102,17 +102,17 @@ Ten rozdział opisuje układ z etapu 1 (`firmware/demo/etap1.c`, piny w `firmwar
 
 | Element | Ilość | Uwagi |
 |---|---|---|
-| ATmega8 (DIP-28) | 1 | wersja 8 / 8A / 8L – **do ustalenia**; pracuje na fabrycznym RC 1 MHz |
+| ATmega8A (DIP-28) | 1 | pracuje na fabrycznym RC 1 MHz |
 | Programator USBasp + taśma ISP | 1 | 10-pin lub 6-pin |
 | Konwerter USB-UART | 1 | dowolny z dostępnych (CH340 / CP2102 / FT232RL / PL2303) – patrz rozdz. 4 |
-| Raspberry Pi 4 lub 5 + zasilacz + microSD | 1 | model – **do ustalenia**, system Raspberry Pi OS |
+| Raspberry Pi 5 + zasilacz + microSD | 1 | system Raspberry Pi OS (od etapu 3) |
 | Płytka stykowa + przewody | 1 | |
-| Dioda LED (kanał główny) + rezystor 330 Ω | 1 | wyjście PWM |
-| Dioda LED (status) + rezystor 330 Ω | 1 | sygnalizacja pracy / komunikacji |
+| Dioda LED (kanał główny) + rezystor 1 kΩ | 1 | wyjście PWM |
+| Dioda LED (status) + rezystor 1 kΩ | 1 | sygnalizacja pracy / komunikacji |
 | Przycisk (tact switch) | 1 | do GND, wewnętrzny pull-up |
 | Potencjometr 10 kΩ | 1 | lokalna regulacja jasności (ADC0) |
 | Fotorezystor + rezystor 10 kΩ | 1 | tryb AUTO (ADC1): fotorezystor od +5 V do ADC1, 10 kΩ od ADC1 do GND (więcej światła = wyższe napięcie); połączenie odwrotne – `LDR_INVERT 1` w `config.h` |
-| Czujnik temperatury | 1 | typ **do ustalenia**: LM35 (wyjście na ADC2) albo NTC 10 kΩ od +5 V do ADC2 i 10 kΩ od ADC2 do GND; wybór stałą `TEMP_SENSOR` w `firmware/include/config.h` (domyślnie LM35) |
+| Czujnik temperatury | – | w etapie 1 nieużywany; od etapu 2 – DS18B20 na płytce ATB (rozdz. 1) |
 | Kondensatory 100 nF | 3 | VCC–GND, AVCC–GND, AREF–GND |
 | Rezystor 10 kΩ | 1 | RESET → VCC |
 | Multimetr | 1 | pomiary w etapie 4 |
@@ -128,8 +128,8 @@ Ten rozdział opisuje układ z etapu 1 (`firmware/demo/etap1.c`, piny w `firmwar
 | 5 | PD3 | rezerwa (DS18B20, jeśli wybrany taki czujnik) | – |
 | 7 | VCC | +5 V, 100 nF do GND | 1 |
 | 8, 22 | GND | masa wspólna | 1 |
-| 13 | PD7 | dioda statusu + 330 Ω | 1 |
-| 15 | PB1 / OC1A | dioda główna + 330 Ω (PWM Timer1) | 1 |
+| 13 | PD7 | dioda statusu + 1 kΩ | 1 |
+| 15 | PB1 / OC1A | dioda główna + 1 kΩ (PWM Timer1) | 1 |
 | 17 | PB3 / MOSI | tylko ISP | – |
 | 18 | PB4 / MISO | tylko ISP | – |
 | 19 | PB5 / SCK | tylko ISP | – |

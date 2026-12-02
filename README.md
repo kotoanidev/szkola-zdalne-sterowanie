@@ -5,7 +5,7 @@ Projekt zespołowy z przedmiotu *Pracownia Urządzeń Techniki Komputerowej*.
 
 ![MCU](https://img.shields.io/badge/MCU-ATmega32A%20(ATB%201.05)-1f6feb)
 ![Serwer](https://img.shields.io/badge/serwer-Raspberry%20Pi%20%2B%20Flask-c51a4a)
-![Status](https://img.shields.io/badge/status-etap%202%20w%20toku-yellow)
+![Status](https://img.shields.io/badge/status-etap%203%20w%20toku-yellow)
 ![Licencja](https://img.shields.io/badge/licencja-wszelkie%20prawa%20zastrze%C5%BCone-lightgrey)
 
 > Repozytorium jest publiczne wyłącznie do wglądu. Kopiowanie i wykorzystywanie kodu bez zgody autorów jest zabronione – patrz [LICENSE](LICENSE).
@@ -52,29 +52,29 @@ Realizujemy **wariant zaawansowany**. Oprócz wymaganego włączania i wyłącza
 
 | | Funkcja | Etap | Status |
 |---|---|---|---|
-| Minimum | Sterowanie diodą z kodu (GPIO, DDRx/PORTx) | 1 | 🧪 kod gotowy |
-| Minimum | Komendy `1` / `0` przez UART z terminala | 2 | 🧪 kod gotowy |
+| Minimum | Sterowanie diodą z kodu (GPIO, DDRx/PORTx) | 1 | ✅ sprawdzone na sprzęcie |
+| Minimum | Komendy `1` / `0` przez UART z terminala | 2 | ✅ sprawdzone na sprzęcie |
 | Minimum | Serwer Flask: `/on`, `/off` przez sieć LAN | 3 | 🧪 kod gotowy |
 | Minimum | Strona WWW: Włącz / Wyłącz / Stan, testy, pomiary | 4 | 🧪 kod gotowy |
-| R1 | PWM jasności z płynnym przejściem (Timer1) | 1 | 🧪 kod gotowy |
-| R2 | Programowy debouncing przycisku (takt 1 ms, Timer2) | 1 | 🧪 kod gotowy |
-| R3 | UART na przerwaniach, bufor kołowy, komendy, odpowiedzi i zdarzenia | 2 | 🧪 kod gotowy |
-| R4 | Pomiary: potencjometr, fotorezystor (ADC), temperatura (DS18B20) | 2 | 🧪 kod gotowy |
+| R1 | PWM jasności z płynnym przejściem (Timer1) | 1 | ✅ sprawdzone na sprzęcie |
+| R2 | Programowy debouncing przycisku (takt 1 ms, Timer2) | 1 | ✅ sprawdzone na sprzęcie |
+| R3 | UART na przerwaniach, bufor kołowy, komendy, odpowiedzi i zdarzenia | 2 | ✅ sprawdzone na sprzęcie |
+| R4 | Pomiary: potencjometr, fotorezystor (ADC), temperatura (DS18B20) | 2 | ✅ potencjometr i DS18B20 na sprzęcie; fotorezystor w etapie 4 |
 | R5 | Tryb AUTO (jasność według oświetlenia) | 4 | 🧪 kod gotowy |
-| R6 | Watchdog i przywracanie stanu z EEPROM | 2 | 🧪 kod gotowy |
+| R6 | Watchdog i przywracanie stanu z EEPROM | 2 | ✅ stan z EEPROM na sprzęcie; watchdog 🧪 |
 | R7 | Wykrywanie konwertera, ponowne łączenie, API JSON | 3 | 🧪 kod gotowy |
 | R8 | Tryb symulacji bez sprzętu i testy pytest | 3 | 🧪 kod gotowy |
 | R9 | Interfejs WWW na żywo (SSE), responsywny | 4 | 🧪 kod gotowy |
 | R10 | Autostart serwera (systemd) | 3 | 🧪 plik usługi gotowy |
 | R11 | Alarm przekroczenia temperatury | 4 | 🧪 kod gotowy |
 
-🧪 – kod gotowy i sprawdzony w symulacji (simavr, testy automatyczne); czeka na test na sprzęcie.
+✅ – sprawdzone na sprzęcie; 🧪 – kod gotowy i sprawdzony w symulacji (simavr, testy automatyczne), czeka na test na sprzęcie.
 
 ## Architektura
 
 ```mermaid
 flowchart LR
-    U["Przeglądarka<br/>(PC / telefon w LAN)"] -- "HTTP :5000<br/>strona, API JSON, SSE" --> S["Raspberry Pi 4/5<br/>Python + Flask + pyserial"]
+    U["Przeglądarka<br/>(PC / telefon w LAN)"] -- "HTTP :5000<br/>strona, API JSON, SSE" --> S["Raspberry Pi 5<br/>Python + Flask + pyserial"]
     S -- USB --> K["Płytka ATB 1.05<br/>FT232RL (USB-UART)"]
     K -- "UART 9600 bps 8N1" --> M["ATmega32A<br/>11,0592 MHz (kwarc)"]
     M -- "PWM (PD5)" --> L["Dioda LED8"]
@@ -112,9 +112,9 @@ sequenceDiagram
 
 | Etap | Zakres | Termin | Status |
 |---|---|---|---|
-| 1 | Układ bazowy: ATmega8 + GPIO | **04.11.2026** | ⏳ w toku |
-| 2 | Komunikacja szeregowa UART (od tego etapu płytka ATB) | **18.11.2026** | ⏳ w toku |
-| 3 | Mostek sieciowy: Raspberry Pi + Flask | **09.12.2026** | ⏳ |
+| 1 | Układ bazowy: ATmega8 + GPIO | **04.11.2026** | ✅ zakończony |
+| 2 | Komunikacja szeregowa UART (od tego etapu płytka ATB) | **18.11.2026** | ✅ zaliczony |
+| 3 | Mostek sieciowy: Raspberry Pi 5 + Flask | **09.12.2026** | ⏳ w toku – [kroki](docs/etap3-uruchomienie.md) |
 | 4 | Interfejs WWW, testy, dokumentacja | **13.01.2027** | ⏳ |
 
 Szczegóły (zadania, przeglądy, ryzyka): [docs/PLAN_PROJEKTU.md](docs/PLAN_PROJEKTU.md), wersja do oddania: `docs/PLAN_PROJEKTU.docx`.
@@ -125,9 +125,9 @@ Szczegóły (zadania, przeglądy, ryzyka): [docs/PLAN_PROJEKTU.md](docs/PLAN_PRO
 |---|---|
 | Płytka ATNEL ATB 1.05 z ATmega32A-PU | sterownik urządzenia (od etapu 2) |
 | FT232RL i USBasp na płytce (jedno gniazdo USB-B) | port szeregowy, programator, zasilanie 5 V |
-| Raspberry Pi 4 lub 5 | serwer WWW w sieci LAN |
+| Raspberry Pi 5 | serwer WWW w sieci LAN (od etapu 3) |
 | LED8 (PWM, PD5), LED1 (status, PC0), przycisk K1 (PD2) | wykonanie i sterowanie lokalne |
-| Potencjometr P1 (PA0), fotorezystor dokładany (PA1), DS18B20 (1-Wire, PD3) | pomiary i tryb AUTO |
+| Potencjometr P1 (PA0), fotorezystor (PA1, dokładany w etapie 4), DS18B20 (1-Wire, PD3) | pomiary i tryb AUTO |
 | Etap 1: ATmega8 (DIP-28) na płytce stykowej | układ bazowy, bez zmian |
 
 Przypisanie pinów, zworki i przewody do założenia, zasilanie, fusebity i to, co trzeba jeszcze potwierdzić na płytce: **[docs/sprzet.md](docs/sprzet.md)**.
@@ -230,6 +230,8 @@ groups                     # użytkownik musi należeć do grupy dialout (dostę
 .venv/bin/python -m app    # start na porcie 5000, konwerter wykrywany automatycznie
 ```
 
+Na wspólnym Raspberry Pi (etap 3) port szeregowy wskazujemy zawsze ręcznie, np. `SERIAL_PORT=/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_...-if00-port0 .venv/bin/python -m app`, żeby serwer nie otworzył konwertera drugiej grupy – patrz [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md).
+
 Test z innego komputera w sieci: `http://[IP_MALINY]:5000/on`, a strona WWW: `http://[IP_MALINY]:5000/`.
 
 Konfiguracja przez zmienne środowiskowe:
@@ -285,6 +287,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 -Akcja Wyloguj   # ZAWSZE na koniec
 ```
 
+Dostęp SSH do Raspberry Pi (także dla agenta Claude Code) działa na tej samej zasadzie: tymczasowy klucz tylko w `%TEMP%`, hasło wpisywane raz przez osobę z zespołu, a przy wylogowaniu klucz znika z komputera i z Raspberry Pi. Raspberry Pi jest wspólne z inną grupą – zasady w [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md).
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Zaloguj -Adres ADRES -Uzytkownik KONTO
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wyloguj      # ZAWSZE na koniec
+```
+
 Pobieranie zmian (`git pull`) z publicznego repozytorium nie wymaga logowania. Token można dodatkowo unieważnić w GitHub → Settings → Applications → Authorized OAuth Apps → GitHub CLI.
 
 ## Sposób pracy zespołu
@@ -320,6 +329,7 @@ Wyniki trafiają do sprawozdań i dokumentacji technicznej wyłącznie z rzeczyw
 | [docs/WNIOSEK.md](docs/WNIOSEK.md) | wniosek o realizację projektu: temat, terminy, języki, narzędzia, sprzęt (`.docx` przez `md2docx.ps1`) |
 | [docs/PLAN_PROJEKTU.md](docs/PLAN_PROJEKTU.md) | plan, harmonogram, rozszerzenia, ryzyka (`.docx` do oddania) |
 | [docs/sprzet.md](docs/sprzet.md) | sprzęt, połączenia, piny |
+| [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md) | etap 3: Raspberry Pi 5 krok po kroku, dane do sprawozdania |
 | [docs/protokol.md](docs/protokol.md) | protokół UART, API HTTP |
 | [docs/sprawozdania/](docs/sprawozdania/) | sprawozdania z etapów 1–4 |
 | [docs/dla-specjalisty/](docs/dla-specjalisty/README.md) | cały kod objaśniony linijka po linijce dla osoby, która pierwszy raz widzi kod |

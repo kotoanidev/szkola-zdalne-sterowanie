@@ -1,6 +1,6 @@
 # CLAUDE.md – zasady pracy w repozytorium
 
-Projekt szkolny (Pracownia Urządzeń Techniki Komputerowej): **zdalny system sterowania urządzeniem niskonapięciowym przez sieć LAN**. Łańcuch: przeglądarka → Flask na Raspberry Pi → płytka ATNEL ATB 1.05 (wbudowany FT232RL + ATmega32A) → LED (PWM), przycisk, potencjometr, fotorezystor, czujnik DS18B20. Etap 1 był na ATmega8 na płytce stykowej i zostaje bez zmian; od etapu 2 wszystko jest na ATB. Realizujemy wariant zaawansowany: rozszerzenia R1–R11 opisane w `docs/PLAN_PROJEKTU.md`.
+Projekt szkolny (Pracownia Urządzeń Techniki Komputerowej): **zdalny system sterowania urządzeniem niskonapięciowym przez sieć LAN**. Łańcuch: przeglądarka → Flask na Raspberry Pi 5 → płytka ATNEL ATB 1.05 (wbudowany FT232RL + ATmega32A) → LED (PWM), przycisk, potencjometr, fotorezystor, czujnik DS18B20. Etap 1 był na ATmega8 na płytce stykowej i zostaje bez zmian; od etapu 2 wszystko jest na ATB. Realizujemy wariant zaawansowany: rozszerzenia R1–R11 opisane w `docs/PLAN_PROJEKTU.md`.
 
 Zespół:
 - **Mikołaj Milcarz** – implementacja całości (firmware, serwer, front-end, montaż),
@@ -21,7 +21,7 @@ Zespół:
 ## Zasada nr 1: nie zgaduj, tylko pytaj
 
 Jeśli czegoś nie wiesz, zatrzymaj się i zapytaj użytkownika. Dotyczy to zwłaszcza:
-- parametrów sprzętu: fusebitów i taktowania ATmega32A, polaryzacji diod i stanu zworek płytki ATB, modelu Raspberry Pi,
+- parametrów sprzętu: fusebitów i taktowania ATmega32A, polaryzacji diod i stanu zworek płytki ATB, systemu i podłączenia do sieci Raspberry Pi 5,
 - przypisania pinów innego niż w `docs/sprzet.md`,
 - adresów IP, nazw i zasad sieci szkolnej,
 - terminów i wymagań prowadzącego,
@@ -45,6 +45,16 @@ Komputer z kontem Windows `mikrokontrolery` jest szkolny i współdzielony. Na n
 - nie zapisuj pamięci Claude (auto-memory); trwała wiedza trafia do repozytorium (ten plik, `docs/`).
 
 Na prywatnym komputerze domowym te ograniczenia nie obowiązują.
+
+## Raspberry Pi 5 – wspólne z inną grupą
+
+Na Raspberry Pi jest projekt innej grupy. Agent łączy się z nim przez SSH tylko tymczasowym kluczem z `tools/rpi-tymczasowo.ps1` (szczegóły i kolejność prac: `docs/etap3-uruchomienie.md`):
+- `-Akcja Zaloguj` uruchamia użytkownik w swoim terminalu i sam wpisuje hasło – agent hasła nie wpisuje; potem agent wykonuje polecenia `ssh.exe -F "$env:TEMP\rpi-tymczasowy\ssh_config" -o BatchMode=yes rpi '...'` (albo `-Akcja Wykonaj`),
+- **po zakończeniu pracy zawsze** `-Akcja Wyloguj` (usuwa klucz z Raspberry Pi i z `%TEMP%`),
+- pracujemy tylko na swoim koncie albo w `~/szkola-zdalne-sterowanie`; cudzych plików, usług i procesów nie ruszamy,
+- `sudo`, `apt`, restart, zatrzymanie cudzego serwera, zmiany w `/etc` i instalacja usługi – tylko po wyraźnej zgodzie użytkownika w czacie (na wspólnym koncie `sudo` może działać bez hasła),
+- port szeregowy zawsze przez `SERIAL_PORT=/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_...` naszej płytki, nigdy autowykrywanie (mogłoby otworzyć konwerter drugiej grupy),
+- adresu IP i nazwy konta na Raspberry Pi nie zapisujemy w repozytorium.
 
 ## Konwencje kodu
 
@@ -112,6 +122,9 @@ make -C sim       # tylko Linux: simavr + sim/build/avrsim (raz)
 make -C sim test  # testy prawdziwego firmware w simavr
 
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\md2docx.ps1 docs\sprawozdania\etap1.md
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Zaloguj -Adres ADRES -Uzytkownik KONTO
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Status
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wyloguj
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 -Akcja Zaloguj
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 -Akcja Wypchnij
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 -Akcja Wyloguj

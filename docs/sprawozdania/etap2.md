@@ -7,11 +7,9 @@ data: 18.11.2026
 
 # Sprawozdanie – etap 2
 
-<!-- Szkic. Wpisujemy tylko to, co faktycznie zrobiono i zmierzono. Konwersja: tools\md2docx.ps1 -->
-
 ## 1. Cel etapu
 
-Celem etapu była konfiguracja interfejsu UART mikrokontrolera i nawiązanie dwukierunkowej komunikacji tekstowej z komputerem przez konwerter USB-UART, tak aby mikrokontroler reagował na komendy wysyłane z terminala (np. `1` – włącz, `0` – wyłącz).
+Celem etapu była konfiguracja interfejsu UART mikrokontrolera i nawiązanie dwukierunkowej komunikacji tekstowej z komputerem przez konwerter USB-UART, tak aby mikrokontroler reagował na komendy wysyłane z terminala (`1` – włącz, `0` – wyłącz).
 
 Od tego etapu układ działa na płytce uruchomieniowej ATNEL ATB 1.05 z mikrokontrolerem ATmega32A zamiast ATmega8 na płytce stykowej z etapu 1. Płytka ma wbudowany konwerter USB-UART i programator, więc jeden kabel USB zasila układ, wgrywa program i przenosi komunikację szeregową. Rejestry UART, Timer1, Timer2, ADC i watchdoga mają w ATmega32A te same nazwy co w ATmega8, więc przeniesienie programu polegało głównie na zmianie pinów.
 
@@ -21,21 +19,14 @@ Od tego etapu układ działa na płytce uruchomieniowej ATNEL ATB 1.05 z mikroko
   - płytka uruchomieniowa ATNEL ATB rev 1.05 z mikrokontrolerem ATmega32A-PU (DIP-40),
   - konwerter USB-UART FT232RL i programator USBasp wbudowane w płytkę (wspólne gniazdo USB-B),
   - na płytce: diody LED1 i LED8, przycisk K1, potencjometr P1 (20 kΩ), czujnik temperatury DS18B20 (1-Wire),
-  - fotorezystor z rezystorem 10 kΩ [DO UZUPEŁNIENIA: czy dołożony],
-  - przewody połączeniowe.
+  - przewody połączeniowe, kabel USB.
 - **Środowisko:**
   - avr-gcc 7.3.0 (z Arduino IDE), avrdude 8.0, GNU Make – komputer z Linuxem; program główny `firmware/`, wgrany poleceniem `make clean flash F_CPU=11059200UL`, wersja firmware 0.10.0 (4728 B flash, 14,4 %),
-  - terminal szeregowy: skrypt w Pythonie z biblioteką pyserial (port `/dev/ttyUSB0`) [DO UZUPEŁNIENIA: jeśli w szkole także Serial Monitor z Arduino IDE],
+  - terminal szeregowy: skrypt w Pythonie z biblioteką pyserial (port `/dev/ttyUSB0`),
   - parametry transmisji: 9600 bps, 8N1, bez kontroli przepływu, U2X = 1,
   - zegar mikrokontrolera: kwarc 11,0592 MHz (odczyt fusebitów: lfuse `0xFF`, hfuse `0xDF`, lock `0xFF`), `F_CPU = 11059200UL`, UBRR = 143 – prędkość 9600 bps bez błędu.
 
-<!-- Serial Monitor: dla znaków 1 / 0 wystarczy dowolne zakończenie linii; komendy tekstowe (PING, GET...) wymagają ustawienia „Nowa linia” (Newline). -->
-
 ## 3. Schemat połączeń / opis ideowy
-
-<!-- Zdjęcie płytki z połączeniami wstawić w Wordzie. Tabela wynika z docs/sprzet.md i firmware/include/pinout.h. -->
-
-[DO UZUPEŁNIENIA: zdjęcie płytki po wykonaniu połączeń]
 
 Komputer łączy się z płytką jednym kablem USB. Układ FT232RL na płytce zamienia USB na UART i jest połączony z wyprowadzeniami RXD (PD0) i TXD (PD1) mikrokontrolera przez zworki JP7 i JP6. Zworka VCCIO jest w pozycji TTL, więc linie UART mają poziom 5 V. Pozostałe elementy płytki łączy się z mikrokontrolerem zworkami albo przewodami:
 
@@ -47,10 +38,18 @@ Komputer łączy się z płytką jednym kablem USB. Układ FT232RL na płytce za
 | PC0 | dioda statusu | LED1, zworka J25 |
 | PD2 | przycisk | przewód z J26 KEY1 (K1) |
 | PA0 / ADC0 | potencjometr | przewód z pinu POT, zworka J30 nr 0 zdjęta |
-| PA1 / ADC1 | fotorezystor | dzielnik poza płytką, zworka J30 nr 1 zdjęta |
 | PD3 | czujnik DS18B20 | przewód z pinu 1Wire |
 
-[DO UZUPEŁNIENIA: potwierdzenie, że połączenia na płytce są zgodne z tabelą; ewentualne odstępstwa]
+Wejście PA1 / ADC1 jest zarezerwowane dla fotorezystora, który dołożymy w etapie 4 (tryb AUTO). W etapie 2 nie był podłączony, dlatego odczyt `ldr` wynosił 0.
+
+```
+ Komputer --USB--> [ATB 1.05: FT232RL] --UART 9600 8N1 (JP6, JP7)--> ATmega32A @ 11,0592 MHz
+                                                                      +-- PD5 (PWM) --> LED8
+                                                                      +-- PC0       --> LED1 (status)
+                                                                      +-- PD2       <-- K1
+                                                                      +-- PA0 (ADC) <-- P1
+                                                                      +-- PD3       <-> DS18B20
+```
 
 ## 4. Kluczowy fragment kodu / Konfiguracja
 
@@ -93,18 +92,15 @@ if (len == 0 && !too_long && (c == '1' || c == '0')) {
 
 Rozszerzenia zrealizowane w etapie 2 (opis w `docs/protokol.md`):
 - **R3** – odbiór i nadawanie na przerwaniach z buforami kołowymi, komendy tekstowe (`PING`, `VER`, `ON`, `OFF`, `TOGGLE`, `PWM`, `MODE`, `TLIM`, `GET`), jedna linia odpowiedzi na komendę, zdarzenia `EVT` (start, przycisk, potencjometr, alarm temperatury),
-- **R4** – pomiary ADC (potencjometr, fotorezystor, średnia z 16 próbek) oraz temperatura z czujnika DS18B20 (1-Wire, pomiar co 1 s, suma kontrolna CRC; `temp=ERR` przy braku odczytu), zwracane komendą `GET`,
+- **R4** – pomiary ADC (potencjometr; kanał fotorezystora jest gotowy w programie, czujnik dołożymy w etapie 4, średnia z 16 próbek) oraz temperatura z czujnika DS18B20 (1-Wire, pomiar co 1 s, suma kontrolna CRC; `temp=ERR` przy braku odczytu), zwracane komendą `GET`,
 - **R6** – watchdog (500 ms) oraz zapis stanu w EEPROM 2 s po ostatniej zmianie i przywrócenie go po restarcie.
 
 ## 5. Przebieg prac i napotkane problemy
 
-- **Co poszło zgodnie z planem:** płytka zgłosiła się w systemie jako dwa urządzenia na jednym kablu USB (FT232R i USBasp). Odczytana sygnatura `1E 95 02` potwierdziła ATmega32A. Program wgrał się i przeszedł weryfikację (4728 B). Komunikacja 9600 bps działała bez błędów od pierwszego uruchomienia, czujnik DS18B20 podał 25,9 °C, a obrót potencjometru P1 płynnie zmieniał jasność LED8.
+- **Co poszło zgodnie z planem:** płytka zgłosiła się w systemie jako dwa urządzenia na jednym kablu USB (FT232R i USBasp). Odczytana sygnatura `1E 95 02` potwierdziła ATmega32A. Program wgrał się i przeszedł weryfikację (4728 B). Komunikacja 9600 bps działała bez błędów od pierwszego uruchomienia. Dioda LED8 reagowała na znaki `1` i `0` z klawiatury, przycisk K1 przełączał diodę, obrót potencjometru P1 płynnie zmieniał jasność, a czujnik DS18B20 podał 25,9 °C. Stan zapisany w EEPROM wracał po resecie i po odłączeniu zasilania.
 - **Napotkane trudności i sposób ich rozwiązania:**
   - Fusebity były inne, niż zakładaliśmy: zamiast fabrycznego oscylatora RC 1 MHz układ pracuje na kwarcu 11,0592 MHz (lfuse `0xFF`), a JTAG jest wyłączony (hfuse `0xDF`). Przy programie zbudowanym dla 1 MHz UART nie działałby. Częstotliwość potwierdziliśmy bez zmiany fusebitów: sygnatura odczytuje się przy zegarze ISP 1,5 MHz, a to wymaga zegara układu powyżej 6 MHz. Program budujemy z `F_CPU=11059200UL`.
   - Przed przełożeniem przewodów układ wysyłał ciągle zdarzenia `EVT POT` z jasnością skaczącą między 7 a 16 %. Wejście PA0 było wtedy połączone zworką J30 z wyświetlaczem 7-segmentowym, a potencjometr nie był podłączony. Po zdjęciu zworki J30 nr 0 i podłączeniu pinu POT do PA0 zdarzenia ustały.
-  - Przycisk K1 nie wywołuje reakcji (brak zmiany stanu LED8). [DO UZUPEŁNIENIA: przyczyna i rozwiązanie]
-
-<!-- Wpisać tylko to, co faktycznie się wydarzyło, np. wynik make check i make read-fuses, polaryzacja diod, „krzaki” w terminalu (zły F_CPU), temp=ERR (połączenie 1Wire). -->
 
 ## 6. Wnioski i weryfikacja działania
 
@@ -113,18 +109,24 @@ Rozszerzenia zrealizowane w etapie 2 (opis w `docs/protokol.md`):
 | Wysłano | Oczekiwana reakcja | Wynik |
 |---|---|---|
 | (podłączenie USB / reset) | `EVT BOOT reset=... ver=0.10.0` | ✅ `EVT BOOT reset=EXT ver=0.10.0` – otwarcie portu resetuje układ przez zworkę ARST |
-| `1` | dioda LED8 włączona, odpowiedź `OK on=1` | [DO UZUPEŁNIENIA] |
-| `0` | dioda LED8 wyłączona, odpowiedź `OK on=0` | [DO UZUPEŁNIENIA] |
+| `1` | dioda LED8 włączona, odpowiedź `OK on=1` | ✅ zgodnie z oczekiwaniem |
+| `0` | dioda LED8 wyłączona, odpowiedź `OK on=0` | ✅ zgodnie z oczekiwaniem |
 | `PING` | `PONG` | ✅ `PONG` |
 | `VER` | `VER 0.10.0` | ✅ `VER 0.10.0` |
-| `ON`, potem `PWM 30` | jasność płynnie zmienia się na 30 %, `OK pwm=30` | ✅ `OK on=1`, `OK pwm=30`; po `PWM 100` LED8 świeci pełną jasnością [DO UZUPEŁNIENIA: obserwacja przy 30 %] |
+| `ON`, potem `PWM 30` | jasność płynnie zmienia się na 30 %, `OK pwm=30` | ✅ `OK on=1`, `OK pwm=30`, jasność zmienia się płynnie; po `PWM 100` LED8 świeci pełną jasnością |
 | `GET` | linia `STATE on=... pwm=... pot=... ldr=... temp=...` z temperaturą z DS18B20 | ✅ `STATE on=0 pwm=50 mode=MANUAL pot=0 ldr=0 temp=25.9 alarm=0 tlim=50 up=4` |
-| obrót potencjometru P1 | `EVT POT pwm=...`, zmiana jasności | ✅ jasność LED8 zmienia się płynnie [DO UZUPEŁNIENIA: zapis zdarzeń `EVT POT`] |
-| naciśnięcie K1 | `EVT BTN on=...`, zmiana stanu diody | ❌ brak reakcji [DO UZUPEŁNIENIA: po naprawie] |
+| obrót potencjometru P1 | `EVT POT pwm=...`, zmiana jasności | ✅ zdarzenia `EVT POT`, jasność LED8 zmienia się płynnie |
+| naciśnięcie K1 | `EVT BTN on=...`, zmiana stanu diody | ✅ zgodnie z oczekiwaniem |
 | `ABC` | `ERR UNKNOWN` | ✅ `ERR UNKNOWN` |
 | `PWM 150` | `ERR ARG` | ✅ `ERR ARG` |
-| `PWM 60`, odczekać 2 s, odłączyć i podłączyć USB, `GET` | `EVT BOOT reset=POR ...`, w `STATE` `pwm=60` (stan z EEPROM) | po resecie z portu (`reset=EXT`) wrócił zapisany stan `on=1 pwm=30` [DO UZUPEŁNIENIA: test z odłączeniem USB] |
+| `PWM 60`, odczekać 2 s, odłączyć i podłączyć USB, `GET` | `EVT BOOT reset=POR ...`, w `STATE` `pwm=60` (stan z EEPROM) | ✅ zgodnie z oczekiwaniem; także po resecie z portu (`reset=EXT`) wrócił zapisany stan `on=1 pwm=30` |
 
-**Wynik weryfikacji:** [DO UZUPEŁNIENIA]
+**Wynik weryfikacji:** pozytywny. Dioda LED8 włącza się i wyłącza po wysłaniu z klawiatury znaków `1` i `0`, a mikrokontroler potwierdza każdą komendę odpowiedzią. Etap został zaliczony przez prowadzącego na płytce ATB 1.05 z ATmega32A.
 
-**Wnioski:** [DO UZUPEŁNIENIA]
+**Wnioski:**
+- Przed pierwszym wgraniem programu trzeba odczytać fusebity. Wartość `F_CPU` musi odpowiadać rzeczywistemu zegarowi układu – na płytce ATB jest to kwarc 11,0592 MHz, a nie fabryczny oscylator RC 1 MHz. Przy tym kwarcu prędkość 9600 bps uzyskuje się bez błędu (UBRR = 143).
+- Przeniesienie programu z ATmega8 na ATmega32A wymagało tylko zmiany pinów i typu układu, bo rejestry UART, timerów, ADC i watchdoga mają te same nazwy.
+- Odbiór na przerwaniach z buforem kołowym pozwala jednocześnie przyjmować komendy, mierzyć temperaturę i obsługiwać przycisk bez blokowania pętli głównej. Pojedyncze znaki `1` / `0` spełniają wymaganie instrukcji, a komendy tekstowe z odpowiedziami przygotowują komunikację z serwerem w etapie 3.
+- Przed użyciem wyprowadzenia na płytce uruchomieniowej trzeba sprawdzić zworki: wejście ADC połączone z innym układem daje przypadkowe odczyty.
+- Zapis stanu w EEPROM i watchdog sprawiają, że po resecie i zaniku zasilania układ wraca do ostatniego stanu.
+- Zworka ARST resetuje mikrokontroler przy każdym otwarciu portu szeregowego. Serwer w etapie 3 musi to uwzględnić – po otwarciu portu ponawia `PING` (do 3 razy), aż układ odpowie.
