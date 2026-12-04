@@ -50,7 +50,11 @@ def index():
 # Zgodność z instrukcją (etap 3): http://[IP_MALINY]:5000/on
 @bp.get("/on")
 def on():
-    return jsonify(_device().set_state(on=True))
+    device = _device()
+    state = device.snapshot()
+    # Przy jasności 0 % (np. potencjometr skręcony do zera) dioda by nie zaświeciła
+    pwm = 100 if state.get("mode") == "MANUAL" and state.get("pwm") == 0 else None
+    return jsonify(device.set_state(on=True, pwm=pwm))
 
 
 @bp.get("/off")
