@@ -36,19 +36,25 @@ W wariancie zaawansowanym etap obejmował także rozszerzenia z planu projektu:
 ## 3. Schemat połączeń / opis ideowy
 
 ```
- Komputer ucznia (przeglądarka)
-        |  HTTP  GET http://[IP_MALINY]:5000/on
-        v
- Sieć LAN pracowni
-        |
-        v
- Raspberry Pi – Python + Flask (0.0.0.0:5000), usługa systemd
-        |  USB  (np. /dev/ttyUSB0, wykrywany po VID:PID)
-        v
- Konwerter USB-UART
-        |  TXD -> PD0, RXD <- PD1, GND – 9600 bps 8N1
-        v
- ATmega8 (firmware 0.9.0) -- PB1 --> dioda główna
+ ┌─────────────────────────────────────────────────┐
+ │ Komputer ucznia – przeglądarka                  │
+ │ GET http://[IP_MALINY]:5000/on                  │
+ └────────────────────────┬────────────────────────┘
+                          │ HTTP, sieć LAN pracowni
+ ┌────────────────────────┴────────────────────────┐
+ │ Raspberry Pi 4 / 5 – Raspberry Pi OS            │
+ │ Python + Flask, 0.0.0.0:5000, usługa systemd    │
+ └────────────────────────┬────────────────────────┘
+                          │ USB, np. /dev/ttyUSB0 (wykrywany po VID:PID)
+ ┌────────────────────────┴────────────────────────┐
+ │ Konwerter USB-UART                              │
+ │ CH340 / CP2102 / FT232RL / PL2303               │
+ └────────────────────────┬────────────────────────┘
+                          │ TXD -> PD0, RXD <- PD1, GND; 9600 bps 8N1
+ ┌────────────────────────┴────────────────────────┐
+ │ ATmega8, firmware 0.9.0                         │
+ │ PB1 ──330 Ω──> dioda główna                     │
+ └─────────────────────────────────────────────────┘
 ```
 
 Połączenie Raspberry Pi z układem idzie wyłącznie przez USB i konwerter USB-UART. GPIO Raspberry Pi (3,3 V) nie łączymy z ATmega8, a masa jest wspólna przez przewód USB. Adres IP Raspberry Pi nadaje sieć szkolna; w sprawozdaniu i publicznym repozytorium zapisujemy go jako `[IP_MALINY]`.
@@ -126,6 +132,19 @@ def find_converter() -> str | None:
     return None
 ```
 
+API serwera (szczegóły w `docs/protokol.md`, rozdz. 5):
+
+| Metoda | Adres | Działanie |
+|---|---|---|
+| GET | `/on`, `/off` | włączenie / wyłączenie (instrukcja), zwraca stan w JSON |
+| GET | `/api/state` | stan i pomiary; `?refresh=1` – odczyt od razu |
+| POST | `/api/state` | zmiana stanu, np. `{"on": true, "pwm": 60}` |
+| GET | `/api/health` | stan serwera i połączenia, wersja firmware |
+| GET | `/api/log` | ostatnie 50 wpisów dziennika |
+| GET | `/api/events` | strumień zdarzeń SSE (podgląd na żywo w etapie 4) |
+
+Kody błędów: 400 – zły argument, 502 – mikrokontroler odpowiedział `ERR`, 503 – brak połączenia lub odpowiedzi mikrokontrolera.
+
 Uruchomienie na Raspberry Pi (README, „Serwer na Raspberry Pi”):
 
 ```bash
@@ -158,19 +177,6 @@ RestartSec=3
 [Install]
 WantedBy=multi-user.target
 ```
-
-API serwera (szczegóły w `docs/protokol.md`, rozdz. 5):
-
-| Metoda | Adres | Działanie |
-|---|---|---|
-| GET | `/on`, `/off` | włączenie / wyłączenie (instrukcja), zwraca stan w JSON |
-| GET | `/api/state` | stan i pomiary; `?refresh=1` – odczyt od razu |
-| POST | `/api/state` | zmiana stanu, np. `{"on": true, "pwm": 60}` |
-| GET | `/api/health` | stan serwera i połączenia, wersja firmware |
-| GET | `/api/log` | ostatnie 50 wpisów dziennika |
-| GET | `/api/events` | strumień zdarzeń SSE (podgląd na żywo w etapie 4) |
-
-Kody błędów: 400 – zły argument, 502 – mikrokontroler odpowiedział `ERR`, 503 – brak połączenia lub odpowiedzi mikrokontrolera.
 
 ## 5. Przebieg prac i napotkane problemy
 
@@ -225,19 +231,23 @@ Zapis odpowiedzi serwera (fragment):
 
 ```
 > GET /api/health
-{"ok":true,"connected":true,"simulated":true,"simulator":"avr","port":"/dev/pts/0","firmware":"0.9.0","server_uptime_s":0}
-> GET /on        [HTTP 200, 0,021 s]
-{"connected":true,"on":true,"pwm":50,"mode":"MANUAL","pot":512,"ldr":500,"temp":22.0,"alarm":false,"tlim":50,"uptime_s":0}
+  {"ok":true,"connected":true,"simulated":true,"simulator":"avr",
+   "port":"/dev/pts/0","firmware":"0.9.0","server_uptime_s":0}
+> GET /on                                   HTTP 200, 0,021 s
+  {"connected":true,"on":true,"pwm":50,"mode":"MANUAL","pot":512,"ldr":500,
+   "temp":22.0,"alarm":false,"tlim":50,"uptime_s":0}
   PB1: wypełnienie 0,2502 (jasność 50 %)
-> GET /off       [HTTP 200, 0,023 s]
-{"connected":true,"on":false,"pwm":50,"mode":"MANUAL","pot":512,"ldr":500,"temp":22.0,"alarm":false,"tlim":50,"uptime_s":1}
+> GET /off                                  HTTP 200, 0,023 s
+  {"connected":true,"on":false,"pwm":50,"mode":"MANUAL","pot":512,"ldr":500,
+   "temp":22.0,"alarm":false,"tlim":50,"uptime_s":1}
   PB1: wypełnienie 0,0
 [odłączenie mikrokontrolera]
-> GET /on        [HTTP 503]
-{"error":"brak połączenia z mikrokontrolerem"}
+> GET /on                                   HTTP 503
+  {"error":"brak połączenia z mikrokontrolerem"}
 [ponowne podłączenie – połączono po 1,9 s]
-> GET /on        [HTTP 200]
-{"connected":true,"on":true,"pwm":50,"mode":"MANUAL","pot":511,"ldr":511,"temp":22.0,"alarm":false,"tlim":50,"uptime_s":1}
+> GET /on                                   HTTP 200
+  {"connected":true,"on":true,"pwm":50,"mode":"MANUAL","pot":511,"ldr":511,
+   "temp":22.0,"alarm":false,"tlim":50,"uptime_s":1}
 ```
 
 Dziennik serwera (`/api/log`) z próby odłączenia:
@@ -245,7 +255,8 @@ Dziennik serwera (`/api/log`) z próby odłączenia:
 ```
 server  Połączono z mikrokontrolerem (…/sim/build/uart)
 web     ON
-server  Utracono połączenie: device reports readiness to read but returned no data (device disconnected or multiple access on port?)
+server  Utracono połączenie: device reports readiness to read but returned no data
+        (device disconnected or multiple access on port?)
 server  Połączono z mikrokontrolerem (…/sim/build/uart)
 web     ON
 ```

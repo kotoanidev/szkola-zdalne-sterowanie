@@ -37,20 +37,18 @@ Realizujemy wariant zaawansowany, więc w etapie 2 wykonaliśmy także rozszerze
 
 ```
  Komputer – terminal 9600 bps 8N1
-        |  USB
- Konwerter USB-UART (zworka 5 V)
-   TXD  ---------------------->  PD0 / RXD  (pin 2)
-   RXD  <----------------------  PD1 / TXD  (pin 3)
-   GND  -----------------------  GND        (piny 8, 22)
-                                 ATmega8 @ 1 MHz (RC)
-                                  PB1 / OC1A (15) --330 Ω--> dioda główna (PWM)
-                                  PD7 (13)        --330 Ω--> dioda statusu
-                                  PD2 (4)         <-- przycisk do GND
-                                  PC0 / ADC0 (23) <-- suwak potencjometru 10 kΩ
-                                  PC1 / ADC1 (24) <-- dzielnik: fotorezystor / 10 kΩ
-                                  PC2 / ADC2 (25) <-- wyjście LM35
-                                  AVCC (20) = +5 V, 100 nF do GND
-                                  AREF (21) -- 100 nF do GND
+       │ USB
+ ┌─────┴───────────┐       ┌──────────────────────────────────┐
+ │ Konwerter       │       │ ATmega8 (DIP-28), RC 1 MHz       │
+ │ USB-UART, 5 V   │       │                                  │
+ │             TXD ├──────>┤ 2  PD0/RXD          PB1/OC1A  15 ├──330 Ω──> dioda główna (PWM)
+ │             RXD ├<──────┤ 3  PD1/TXD          PD7       13 ├──330 Ω──> dioda statusu
+ │             GND ├───────┤ 8  GND              PD2        4 ├<── przycisk do GND
+ └─────────────────┘       │                     PC0/ADC0  23 ├<── potencjometr 10 kΩ
+                           │                     PC1/ADC1  24 ├<── fotorezystor / 10 kΩ
+                           │                     PC2/ADC2  25 ├<── czujnik LM35
+                           │ 20 AVCC, 21 AREF: 100 nF do GND  │
+                           └──────────────────────────────────┘
 ```
 
 Połączenia dodane w etapie 2 (zgodnie z `docs/sprzet.md` i `firmware/include/pinout.h`):
@@ -90,9 +88,9 @@ void uart_init(void)
 {
     UBRRH = (uint8_t)(UBRR_VALUE >> 8);
     UBRRL = (uint8_t)UBRR_VALUE;
-    UCSRA = _BV(U2X);                                    // podwójna prędkość
-    UCSRC = _BV(URSEL) | _BV(UCSZ1) | _BV(UCSZ0);        // 8N1
-    UCSRB = _BV(RXEN) | _BV(TXEN) | _BV(RXCIE);          // odbiór, nadawanie, przerwanie RX
+    UCSRA = _BV(U2X);                               // podwójna prędkość
+    UCSRC = _BV(URSEL) | _BV(UCSZ1) | _BV(UCSZ0);   // 8N1
+    UCSRB = _BV(RXEN) | _BV(TXEN) | _BV(RXCIE);     // odbiór, nadawanie, przerwanie RX
 }
 
 ISR(USART_RXC_vect)
