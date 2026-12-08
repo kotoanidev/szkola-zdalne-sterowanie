@@ -1,6 +1,6 @@
 # Protokół UART i API HTTP
 
-> **Status:** wersja 0.9 – zaimplementowana w firmware 0.9.0 i serwerze, sprawdzona w symulatorze simavr; czeka na test na sprzęcie.
+> **Status:** wersja 0.9 – zaimplementowana w firmware 0.9.0 i serwerze; zweryfikowana w etapach 2 i 3 na prawdziwym firmware w simavr (`docs/sprawozdania/etap2.md`, `etap3.md`).
 > Ten plik jest jedynym źródłem prawdy: każda zmiana oznacza aktualizację firmware, serwera i testów w tym samym commicie.
 
 ## 1. Warstwa fizyczna UART

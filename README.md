@@ -5,7 +5,7 @@ Projekt zespołowy z przedmiotu *Pracownia Urządzeń Techniki Komputerowej*.
 
 ![MCU](https://img.shields.io/badge/MCU-ATmega8%20%40%201%20MHz-1f6feb)
 ![Serwer](https://img.shields.io/badge/serwer-Raspberry%20Pi%20%2B%20Flask-c51a4a)
-![Status](https://img.shields.io/badge/status-etap%201%20w%20toku-yellow)
+![Status](https://img.shields.io/badge/status-etapy%202%20i%203%20zako%C5%84czone-brightgreen)
 ![Licencja](https://img.shields.io/badge/licencja-wszelkie%20prawa%20zastrze%C5%BCone-lightgrey)
 
 > Repozytorium jest publiczne wyłącznie do wglądu. Kopiowanie i wykorzystywanie kodu bez zgody autorów jest zabronione – patrz [LICENSE](LICENSE).
@@ -51,20 +51,22 @@ Realizujemy **wariant zaawansowany**. Oprócz wymaganego włączania i wyłącza
 | | Funkcja | Etap | Status |
 |---|---|---|---|
 | Minimum | Sterowanie diodą z kodu (GPIO, DDRx/PORTx) | 1 | 🧪 kod gotowy |
-| Minimum | Komendy `1` / `0` przez UART z terminala | 2 | 🧪 kod gotowy |
-| Minimum | Serwer Flask: `/on`, `/off` przez sieć LAN | 3 | 🧪 kod gotowy |
+| Minimum | Komendy `1` / `0` przez UART z terminala | 2 | ✅ etap zamknięty |
+| Minimum | Serwer Flask: `/on`, `/off` przez sieć LAN | 3 | ✅ etap zamknięty |
 | Minimum | Strona WWW: Włącz / Wyłącz / Stan, testy, pomiary | 4 | 🧪 kod gotowy |
 | R1 | PWM jasności z płynnym przejściem (Timer1) | 1 | 🧪 kod gotowy |
 | R2 | Programowy debouncing przycisku (takt 1 ms, Timer2) | 1 | 🧪 kod gotowy |
-| R3 | UART na przerwaniach, bufor kołowy, komendy, odpowiedzi i zdarzenia | 2 | 🧪 kod gotowy |
-| R4 | Pomiary ADC: potencjometr, fotorezystor, temperatura | 2 | 🧪 kod gotowy |
+| R3 | UART na przerwaniach, bufor kołowy, komendy, odpowiedzi i zdarzenia | 2 | ✅ etap zamknięty |
+| R4 | Pomiary ADC: potencjometr, fotorezystor, temperatura | 2 | ✅ etap zamknięty |
 | R5 | Tryb AUTO (jasność według oświetlenia) | 4 | 🧪 kod gotowy |
-| R6 | Watchdog i przywracanie stanu z EEPROM | 2 | 🧪 kod gotowy |
-| R7 | Wykrywanie konwertera, ponowne łączenie, API JSON | 3 | 🧪 kod gotowy |
-| R8 | Tryb symulacji bez sprzętu i testy pytest | 3 | 🧪 kod gotowy |
+| R6 | Watchdog i przywracanie stanu z EEPROM | 2 | ✅ etap zamknięty |
+| R7 | Wykrywanie konwertera, ponowne łączenie, API JSON | 3 | ✅ etap zamknięty |
+| R8 | Tryb symulacji bez sprzętu i testy pytest | 3 | ✅ etap zamknięty |
 | R9 | Interfejs WWW na żywo (SSE), responsywny | 4 | 🧪 kod gotowy |
-| R10 | Autostart serwera (systemd) | 3 | 🧪 plik usługi gotowy |
+| R10 | Autostart serwera (systemd) | 3 | ✅ etap zamknięty |
 | R11 | Alarm przekroczenia temperatury | 4 | 🧪 kod gotowy |
+
+✅ – etap zamknięty: weryfikacja wg instrukcji wykonana, sprawozdanie gotowe ([docs/sprawozdania/](docs/sprawozdania/)).
 
 🧪 – kod gotowy i sprawdzony w symulacji (simavr, testy automatyczne); czeka na test na sprzęcie.
 
@@ -110,8 +112,8 @@ sequenceDiagram
 | Etap | Zakres | Termin | Status |
 |---|---|---|---|
 | 1 | Układ bazowy: ATmega8 + GPIO | **04.11.2026** | ⏳ w toku |
-| 2 | Komunikacja szeregowa UART | **18.11.2026** | ⏳ |
-| 3 | Mostek sieciowy: Raspberry Pi + Flask | **09.12.2026** | ⏳ |
+| 2 | Komunikacja szeregowa UART | **18.11.2026** | ✅ zakończony – [sprawozdanie](docs/sprawozdania/etap2.md) |
+| 3 | Mostek sieciowy: Raspberry Pi + Flask | **09.12.2026** | ✅ zakończony – [sprawozdanie](docs/sprawozdania/etap3.md) |
 | 4 | Interfejs WWW, testy, dokumentacja | **13.01.2027** | ⏳ |
 
 Szczegóły (zadania, przeglądy, ryzyka): [docs/PLAN_PROJEKTU.md](docs/PLAN_PROJEKTU.md), wersja do oddania: `docs/PLAN_PROJEKTU.docx`.
