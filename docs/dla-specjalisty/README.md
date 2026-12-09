@@ -40,7 +40,8 @@ Każdy dokument pokazuje prawdziwy kod z numerami linii, a pod nim objaśnia ka�
 | [sensors](18-firmware-sensors.md) | `firmware/src/sensors.c` | temperatura, potencjometr, tryb AUTO |
 | [button](19-firmware-button.md) | `firmware/src/button.c` | przycisk, krótkie i długie naciśnięcie |
 | [state](20-firmware-state.md) | `firmware/src/state.c` | stan urządzenia i pamięć EEPROM |
-| [demo](21-firmware-demo.md) | `firmware/demo/etap1.c` | prosty program pokazowy |
+| [demo](21-firmware-demo.md) | `firmware/demo/etap1.c` | prosty program pokazowy etapu 1 (ATmega8) |
+| [ds18b20](22-firmware-ds18b20.md) | `firmware/src/ds18b20.c` | czujnik temperatury DS18B20 na 1-Wire |
 
 ### Serwer: program na Raspberry Pi (Python)
 
@@ -85,7 +86,6 @@ Każdy dokument pokazuje prawdziwy kod z numerami linii, a pod nim objaśnia ka�
 |---|---|---|
 | [github-tymczasowo](70-narzedzia-github-tymczasowo.md) | `tools/github-tymczasowo.ps1` | logowanie do GitHuba bez śladów |
 | [md2docx](71-narzedzia-md2docx.md) | `tools/md2docx.ps1` | zamiana Markdowna na Worda |
-| [ntc_table](72-narzedzia-ntc-table.md) | `tools/ntc_table.py` | tabela dla czujnika NTC |
 | [Konfiguracja](80-repo-konfiguracja.md) | `.editorconfig`, `.gitattributes`, `.gitignore` | ustawienia edytorów i gita |
 
 ## Co obejmuje ten opis
