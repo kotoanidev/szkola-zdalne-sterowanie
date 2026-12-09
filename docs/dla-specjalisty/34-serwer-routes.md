@@ -97,12 +97,16 @@
  50  # Zgodność z instrukcją (etap 3): http://[IP_MALINY]:5000/on
  51  @bp.get("/on")
  52  def on():
- 53      return jsonify(_device().set_state(on=True))
- 54
- 55
- 56  @bp.get("/off")
- 57  def off():
- 58      return jsonify(_device().set_state(on=False))
+ 53      device = _device()
+ 54      state = device.snapshot()
+ 55      # Przy jasności 0 % (np. potencjometr skręcony do zera) dioda by nie zaświeciła
+ 56      pwm = 100 if state.get("mode") == "MANUAL" and state.get("pwm") == 0 else None
+ 57      return jsonify(device.set_state(on=True, pwm=pwm))
+ 58
+ 59
+ 60  @bp.get("/off")
+ 61  def off():
+ 62      return jsonify(_device().set_state(on=False))
 ```
 
 - **Linia 45:** Gdy przyjdzie GET o adres główny `/`...
@@ -111,257 +115,261 @@
 - **Linia 50:** Komentarz: zgodność z instrukcją do etapu 3, czyli adres `/on`.
 - **Linia 51:** Gdy przyjdzie GET o `/on`...
 - **Linia 52:** ...uruchom funkcję `on`.
-- **Linia 53:** Włącz wyjście i odeślij nowy stan jako JSON.
-- **Linia 56:** Gdy przyjdzie GET o `/off`...
-- **Linia 57:** ...uruchom funkcję `off`.
-- **Linia 58:** Wyłącz wyjście i odeślij nowy stan.
+- **Linia 53:** Pobierz obiekt `Device`.
+- **Linia 54:** Weź ostatnio znany stan układu.
+- **Linia 55:** Komentarz: przy jasności 0 % dioda by nie zaświeciła, a `/on` z instrukcji ma ją zapalić.
+- **Linia 56:** Jeśli tryb jest ręczny (MANUAL), a jasność wynosi 0, ustaw dodatkowo 100 %; w przeciwnym razie jasności nie zmieniaj (`None`).
+- **Linia 57:** Włącz wyjście (i ewentualnie ustaw jasność), odeślij nowy stan jako JSON.
+- **Linia 60:** Gdy przyjdzie GET o `/off`...
+- **Linia 61:** ...uruchom funkcję `off`.
+- **Linia 62:** Wyłącz wyjście i odeślij nowy stan.
 
 ### Odczyt stanu
 
 ```python
- 61  @bp.get("/api/state")
- 62  def get_state():
- 63      device = _device()
- 64      if request.args.get("refresh") == "1":
- 65          return jsonify(device.refresh())
- 66      return jsonify(device.snapshot())
+ 65  @bp.get("/api/state")
+ 66  def get_state():
+ 67      device = _device()
+ 68      if request.args.get("refresh") == "1":
+ 69          return jsonify(device.refresh())
+ 70      return jsonify(device.snapshot())
 ```
 
-- **Linia 61:** Gdy przyjdzie GET o `/api/state`...
-- **Linia 62:** ...uruchom funkcję `get_state`.
-- **Linia 63:** Pobierz obiekt `Device`.
-- **Linia 64:** Jeśli w adresie jest `?refresh=1`...
-- **Linia 65:** ...odczytaj stan z układu od razu i odeślij.
-- **Linia 66:** W przeciwnym razie odeślij ostatnio znany stan.
+- **Linia 65:** Gdy przyjdzie GET o `/api/state`...
+- **Linia 66:** ...uruchom funkcję `get_state`.
+- **Linia 67:** Pobierz obiekt `Device`.
+- **Linia 68:** Jeśli w adresie jest `?refresh=1`...
+- **Linia 69:** ...odczytaj stan z układu od razu i odeślij.
+- **Linia 70:** W przeciwnym razie odeślij ostatnio znany stan.
 
 ### Zmiana stanu
 
 ```python
- 69  @bp.post("/api/state")
- 70  def post_state():
- 71      data = request.get_json(silent=True)
- 72      if not isinstance(data, dict) or not data:
- 73          return _error("oczekiwano obiektu JSON, np. {\"on\": true}", 400)
- 74      unknown = set(data) - {"on", "pwm", "mode", "tlim"}
- 75      if unknown:
- 76          return _error(f"nieznane pola: {', '.join(sorted(unknown))}", 400)
- 77      changes = {}
- 78      if "on" in data:
- 79          if not isinstance(data["on"], bool):
- 80              return _error("on musi być true albo false", 400)
- 81          changes["on"] = data["on"]
- 82      for key in ("pwm", "tlim"):
- 83          if key in data:
- 84              if not isinstance(data[key], int) or isinstance(data[key], bool):
- 85                  return _error(f"{key} musi być liczbą całkowitą", 400)
- 86              changes[key] = data[key]
- 87      if "mode" in data:
- 88          if not isinstance(data["mode"], str):
- 89              return _error("mode musi być tekstem", 400)
- 90          changes["mode"] = data["mode"].upper()
- 91      return jsonify(_device().set_state(**changes))
+ 73  @bp.post("/api/state")
+ 74  def post_state():
+ 75      data = request.get_json(silent=True)
+ 76      if not isinstance(data, dict) or not data:
+ 77          return _error("oczekiwano obiektu JSON, np. {\"on\": true}", 400)
+ 78      unknown = set(data) - {"on", "pwm", "mode", "tlim"}
+ 79      if unknown:
+ 80          return _error(f"nieznane pola: {', '.join(sorted(unknown))}", 400)
+ 81      changes = {}
+ 82      if "on" in data:
+ 83          if not isinstance(data["on"], bool):
+ 84              return _error("on musi być true albo false", 400)
+ 85          changes["on"] = data["on"]
+ 86      for key in ("pwm", "tlim"):
+ 87          if key in data:
+ 88              if not isinstance(data[key], int) or isinstance(data[key], bool):
+ 89                  return _error(f"{key} musi być liczbą całkowitą", 400)
+ 90              changes[key] = data[key]
+ 91      if "mode" in data:
+ 92          if not isinstance(data["mode"], str):
+ 93              return _error("mode musi być tekstem", 400)
+ 94          changes["mode"] = data["mode"].upper()
+ 95      return jsonify(_device().set_state(**changes))
 ```
 
-- **Linia 69:** Gdy przyjdzie POST na `/api/state`...
-- **Linia 70:** ...uruchom funkcję `post_state`.
-- **Linia 71:** Odczytaj JSON z zapytania. `silent=True`: przy błędzie zwróć `None` zamiast zgłaszać wyjątek.
-- **Linia 72:** Jeśli to nie jest słownik albo jest pusty...
-- **Linia 73:** ...odeślij kod 400 z opisem. `\"` to cudzysłów wewnątrz napisu.
-- **Linia 74:** Znajdź nieznane pola: wszystkie klucze minus dozwolone.
-- **Linia 75:** Jeśli są nieznane pola...
-- **Linia 76:** ...odeślij kod 400 z ich listą.
-- **Linia 77:** Pusty słownik na zmiany.
-- **Linia 78:** Jeśli podano pole `on`...
-- **Linia 79:** Jeśli nie jest to prawda ani fałsz...
-- **Linia 80:** ...odeślij kod 400.
-- **Linia 81:** Zapisz zmianę.
-- **Linia 82:** Dla pól `pwm` i `tlim`...
-- **Linia 83:** ...jeśli pole podano...
-- **Linia 84:** ...i nie jest liczbą całkowitą. Osobno wykluczamy `bool`, bo w Pythonie prawda liczy się też jako liczba.
-- **Linia 85:** Odeślij kod 400.
-- **Linia 86:** Zapisz zmianę.
-- **Linia 87:** Jeśli podano pole `mode`...
-- **Linia 88:** Jeśli nie jest napisem...
-- **Linia 89:** ...odeślij kod 400.
-- **Linia 90:** Zapisz zmianę, zamieniając litery na wielkie.
-- **Linia 91:** Wykonaj zmiany i odeślij nowy stan. `**changes` rozkłada słownik na nazwane parametry.
+- **Linia 73:** Gdy przyjdzie POST na `/api/state`...
+- **Linia 74:** ...uruchom funkcję `post_state`.
+- **Linia 75:** Odczytaj JSON z zapytania. `silent=True`: przy błędzie zwróć `None` zamiast zgłaszać wyjątek.
+- **Linia 76:** Jeśli to nie jest słownik albo jest pusty...
+- **Linia 77:** ...odeślij kod 400 z opisem. `\"` to cudzysłów wewnątrz napisu.
+- **Linia 78:** Znajdź nieznane pola: wszystkie klucze minus dozwolone.
+- **Linia 79:** Jeśli są nieznane pola...
+- **Linia 80:** ...odeślij kod 400 z ich listą.
+- **Linia 81:** Pusty słownik na zmiany.
+- **Linia 82:** Jeśli podano pole `on`...
+- **Linia 83:** Jeśli nie jest to prawda ani fałsz...
+- **Linia 84:** ...odeślij kod 400.
+- **Linia 85:** Zapisz zmianę.
+- **Linia 86:** Dla pól `pwm` i `tlim`...
+- **Linia 87:** ...jeśli pole podano...
+- **Linia 88:** ...i nie jest liczbą całkowitą. Osobno wykluczamy `bool`, bo w Pythonie prawda liczy się też jako liczba.
+- **Linia 89:** Odeślij kod 400.
+- **Linia 90:** Zapisz zmianę.
+- **Linia 91:** Jeśli podano pole `mode`...
+- **Linia 92:** Jeśli nie jest napisem...
+- **Linia 93:** ...odeślij kod 400.
+- **Linia 94:** Zapisz zmianę, zamieniając litery na wielkie.
+- **Linia 95:** Wykonaj zmiany i odeślij nowy stan. `**changes` rozkłada słownik na nazwane parametry.
 
 ### Stan serwera i dziennik
 
 ```python
- 94  @bp.get("/api/health")
- 95  def health():
- 96      device = _device()
- 97      return jsonify({
- 98          "ok": True,
- 99          "connected": device.connected,
-100          "simulated": bool(device.simulated),
-101          "simulator": device.simulated or None,
-102          "port": device.transport.port,
-103          "firmware": device.firmware,
-104          "server_uptime_s": int(time.time() - device.started_at),
-105      })
-106
-107
-108  @bp.get("/api/log")
-109  def get_log():
-110      return jsonify(_device().recent_log())
+ 98  @bp.get("/api/health")
+ 99  def health():
+100      device = _device()
+101      return jsonify({
+102          "ok": True,
+103          "connected": device.connected,
+104          "simulated": bool(device.simulated),
+105          "simulator": device.simulated or None,
+106          "port": device.transport.port,
+107          "firmware": device.firmware,
+108          "server_uptime_s": int(time.time() - device.started_at),
+109      })
+110
+111
+112  @bp.get("/api/log")
+113  def get_log():
+114      return jsonify(_device().recent_log())
 ```
 
-- **Linia 94:** Gdy przyjdzie GET o `/api/health`...
-- **Linia 95:** ...uruchom funkcję `health`.
-- **Linia 96:** Pobierz obiekt `Device`.
-- **Linia 97:** Odeślij JSON z polami:
-- **Linia 98:** Serwer działa.
-- **Linia 99:** Czy jest połączenie z układem.
-- **Linia 100:** Czy to symulacja, jako prawda lub fałsz.
-- **Linia 101:** Rodzaj symulacji albo `None`.
-- **Linia 102:** Nazwa użytego portu.
-- **Linia 103:** Wersja firmware.
-- **Linia 104:** Czas działania serwera w sekundach: teraz minus chwila startu.
-- **Linia 105:** Koniec odpowiedzi.
-- **Linia 108:** Gdy przyjdzie GET o `/api/log`...
-- **Linia 109:** ...uruchom funkcję `get_log`.
-- **Linia 110:** Odeślij ostatnie wpisy dziennika.
+- **Linia 98:** Gdy przyjdzie GET o `/api/health`...
+- **Linia 99:** ...uruchom funkcję `health`.
+- **Linia 100:** Pobierz obiekt `Device`.
+- **Linia 101:** Odeślij JSON z polami:
+- **Linia 102:** Serwer działa.
+- **Linia 103:** Czy jest połączenie z układem.
+- **Linia 104:** Czy to symulacja, jako prawda lub fałsz.
+- **Linia 105:** Rodzaj symulacji albo `None`.
+- **Linia 106:** Nazwa użytego portu.
+- **Linia 107:** Wersja firmware.
+- **Linia 108:** Czas działania serwera w sekundach: teraz minus chwila startu.
+- **Linia 109:** Koniec odpowiedzi.
+- **Linia 112:** Gdy przyjdzie GET o `/api/log`...
+- **Linia 113:** ...uruchom funkcję `get_log`.
+- **Linia 114:** Odeślij ostatnie wpisy dziennika.
 
 ### Strumień zdarzeń SSE
 
 Przeglądarka otwiera to połączenie raz i trzyma je cały czas otwarte. Wysyłamy przez nie wiadomości, gdy coś się zmieni.
 
 ```python
-113  def _sse(event: str, data) -> str:
-114      return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+117  def _sse(event: str, data) -> str:
+118      return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 ```
 
-- **Linia 113:** Funkcja buduje jedną wiadomość w formacie SSE.
-- **Linia 114:** Format wymaga wierszy `event:` i `data:` oraz pustego wiersza na końcu. Dane zamieniamy na JSON, zachowując polskie znaki.
+- **Linia 117:** Funkcja buduje jedną wiadomość w formacie SSE.
+- **Linia 118:** Format wymaga wierszy `event:` i `data:` oraz pustego wiersza na końcu. Dane zamieniamy na JSON, zachowując polskie znaki.
 
 ```python
-117  @bp.get("/api/events")
-118  def events():
-119      device = _device()
-120      q = device.subscribe()
-121      sim = _sim()
-122
-123      def stream():
-124          try:
-125              yield _sse("init", {
-126                  "state": device.snapshot(),
-127                  "log": device.recent_log(),
-128                  "simulated": bool(device.simulated),
-129                  "simulator": device.simulated or None,
-130                  "firmware": device.firmware,
-131                  "sim": sim.snapshot() if sim else None,
-132              })
-133              while True:
-134                  try:
-135                      kind, data = q.get(timeout=SSE_KEEPALIVE)
-136                  except queue.Empty:
-137                      yield ": keepalive\n\n"
-138                      continue
-139                  yield _sse(kind, data)
-140          finally:
-141              device.unsubscribe(q)
-142
-143      return Response(stream(), mimetype="text/event-stream",
-144                      headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+121  @bp.get("/api/events")
+122  def events():
+123      device = _device()
+124      q = device.subscribe()
+125      sim = _sim()
+126
+127      def stream():
+128          try:
+129              yield _sse("init", {
+130                  "state": device.snapshot(),
+131                  "log": device.recent_log(),
+132                  "simulated": bool(device.simulated),
+133                  "simulator": device.simulated or None,
+134                  "firmware": device.firmware,
+135                  "sim": sim.snapshot() if sim else None,
+136              })
+137              while True:
+138                  try:
+139                      kind, data = q.get(timeout=SSE_KEEPALIVE)
+140                  except queue.Empty:
+141                      yield ": keepalive\n\n"
+142                      continue
+143                  yield _sse(kind, data)
+144          finally:
+145              device.unsubscribe(q)
+146
+147      return Response(stream(), mimetype="text/event-stream",
+148                      headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
 ```
 
-- **Linia 117:** Gdy przyjdzie GET o `/api/events`...
-- **Linia 118:** ...uruchom funkcję `events`.
-- **Linia 119:** Pobierz obiekt `Device`.
-- **Linia 120:** Zapisz tę przeglądarkę na aktualizacje.
-- **Linia 121:** Pobierz symulator.
-- **Linia 123:** Funkcja wewnętrzna: **generator**, który będzie wysyłał kolejne fragmenty odpowiedzi.
-- **Linia 124:** Próbuj, a na końcu posprzątaj.
-- **Linia 125:** Najpierw wyślij wiadomość `init` z pełnym obrazem sytuacji.
-- **Linia 126:** Aktualny stan.
-- **Linia 127:** Dziennik.
-- **Linia 128:** Czy to symulacja.
-- **Linia 129:** Rodzaj symulacji.
-- **Linia 130:** Wersja firmware.
-- **Linia 131:** Stan wirtualnej płytki, jeśli jest symulator.
-- **Linia 132:** Koniec wiadomości `init`.
-- **Linia 133:** Pętla bez końca, bo połączenie ma trwać.
-- **Linia 134:** Próbuj.
-- **Linia 135:** Czekaj na wiadomość, najwyżej 15 s. Dostaniemy parę: rodzaj i dane.
-- **Linia 136:** Jeśli czas minął, a wiadomości nie ma...
-- **Linia 137:** ...wyślij komentarz podtrzymujący połączenie. Linia zaczynająca się od dwukropka to w SSE komentarz.
-- **Linia 138:** Wróć na początek pętli.
-- **Linia 139:** Wyślij wiadomość do przeglądarki.
-- **Linia 140:** Gdy połączenie się zakończy, np. po zamknięciu karty...
-- **Linia 141:** ...wypisz przeglądarkę z aktualizacji.
-- **Linia 143:** Zwróć odpowiedź, której treścią jest generator. Typ `text/event-stream` oznacza strumień SSE.
-- **Linia 144:** Nagłówki zakazują buforowania, żeby wiadomości szły od razu: przeglądarce (`Cache-Control`) i pośrednikom, np. serwerowi nginx (`X-Accel-Buffering`).
+- **Linia 121:** Gdy przyjdzie GET o `/api/events`...
+- **Linia 122:** ...uruchom funkcję `events`.
+- **Linia 123:** Pobierz obiekt `Device`.
+- **Linia 124:** Zapisz tę przeglądarkę na aktualizacje.
+- **Linia 125:** Pobierz symulator.
+- **Linia 127:** Funkcja wewnętrzna: **generator**, który będzie wysyłał kolejne fragmenty odpowiedzi.
+- **Linia 128:** Próbuj, a na końcu posprzątaj.
+- **Linia 129:** Najpierw wyślij wiadomość `init` z pełnym obrazem sytuacji.
+- **Linia 130:** Aktualny stan.
+- **Linia 131:** Dziennik.
+- **Linia 132:** Czy to symulacja.
+- **Linia 133:** Rodzaj symulacji.
+- **Linia 134:** Wersja firmware.
+- **Linia 135:** Stan wirtualnej płytki, jeśli jest symulator.
+- **Linia 136:** Koniec wiadomości `init`.
+- **Linia 137:** Pętla bez końca, bo połączenie ma trwać.
+- **Linia 138:** Próbuj.
+- **Linia 139:** Czekaj na wiadomość, najwyżej 15 s. Dostaniemy parę: rodzaj i dane.
+- **Linia 140:** Jeśli czas minął, a wiadomości nie ma...
+- **Linia 141:** ...wyślij komentarz podtrzymujący połączenie. Linia zaczynająca się od dwukropka to w SSE komentarz.
+- **Linia 142:** Wróć na początek pętli.
+- **Linia 143:** Wyślij wiadomość do przeglądarki.
+- **Linia 144:** Gdy połączenie się zakończy, np. po zamknięciu karty...
+- **Linia 145:** ...wypisz przeglądarkę z aktualizacji.
+- **Linia 147:** Zwróć odpowiedź, której treścią jest generator. Typ `text/event-stream` oznacza strumień SSE.
+- **Linia 148:** Nagłówki zakazują buforowania, żeby wiadomości szły od razu: przeglądarce (`Cache-Control`) i pośrednikom, np. serwerowi nginx (`X-Accel-Buffering`).
 
 ### Wirtualna płytka
 
 Te adresy działają tylko w trybie symulacji. Zastępują fizyczny przycisk i czujniki.
 
 ```python
-147  # --- wirtualna płytka, tylko w trybie symulacji ------------------------------
-148
-149  @bp.get("/api/sim")
-150  def get_sim():
-151      sim = _sim()
-152      if sim is None:
-153          return _error("serwer nie działa w trybie symulacji", 404)
-154      return jsonify(sim.snapshot())
+151  # --- wirtualna płytka, tylko w trybie symulacji ------------------------------
+152
+153  @bp.get("/api/sim")
+154  def get_sim():
+155      sim = _sim()
+156      if sim is None:
+157          return _error("serwer nie działa w trybie symulacji", 404)
+158      return jsonify(sim.snapshot())
 ```
 
-- **Linia 147:** Komentarz oddzielający tę część.
-- **Linia 149:** Gdy przyjdzie GET o `/api/sim`...
-- **Linia 150:** ...uruchom funkcję `get_sim`.
-- **Linia 151:** Pobierz symulator.
-- **Linia 152:** Jeśli go nie ma...
-- **Linia 153:** ...odeślij kod 404.
-- **Linia 154:** Odeślij stan wirtualnej płytki.
+- **Linia 151:** Komentarz oddzielający tę część.
+- **Linia 153:** Gdy przyjdzie GET o `/api/sim`...
+- **Linia 154:** ...uruchom funkcję `get_sim`.
+- **Linia 155:** Pobierz symulator.
+- **Linia 156:** Jeśli go nie ma...
+- **Linia 157:** ...odeślij kod 404.
+- **Linia 158:** Odeślij stan wirtualnej płytki.
 
 ```python
-157  @bp.post("/api/sim")
-158  def post_sim():
-159      sim = _sim()
-160      if sim is None:
-161          return _error("serwer nie działa w trybie symulacji", 404)
-162      data = request.get_json(silent=True)
-163      if not isinstance(data, dict):
-164          return _error("oczekiwano obiektu JSON", 400)
-165      try:
-166          sim.set_inputs(pot=data.get("pot"), ldr=data.get("ldr"), temp_c=data.get("temp"))
-167      except (TypeError, ValueError):
-168          return _error("pot i ldr: 0–1023, temp: liczba", 400)
-169      button = data.get("button")
-170      if button in ("short", "long"):
-171          sim.press_button(long=button == "long")
-172      elif button is not None:
-173          return _error("button: short albo long", 400)
-174      if data.get("reset"):
-175          sim.reset("POR" if data.get("reset") == "power" else "EXT")
-176      _device().request_refresh()
-177      return jsonify(sim.snapshot())
+161  @bp.post("/api/sim")
+162  def post_sim():
+163      sim = _sim()
+164      if sim is None:
+165          return _error("serwer nie działa w trybie symulacji", 404)
+166      data = request.get_json(silent=True)
+167      if not isinstance(data, dict):
+168          return _error("oczekiwano obiektu JSON", 400)
+169      try:
+170          sim.set_inputs(pot=data.get("pot"), ldr=data.get("ldr"), temp_c=data.get("temp"))
+171      except (TypeError, ValueError):
+172          return _error("pot i ldr: 0–1023, temp: liczba", 400)
+173      button = data.get("button")
+174      if button in ("short", "long"):
+175          sim.press_button(long=button == "long")
+176      elif button is not None:
+177          return _error("button: short albo long", 400)
+178      if data.get("reset"):
+179          sim.reset("POR" if data.get("reset") == "power" else "EXT")
+180      _device().request_refresh()
+181      return jsonify(sim.snapshot())
 ```
 
-- **Linia 157:** Gdy przyjdzie POST na `/api/sim`...
-- **Linia 158:** ...uruchom funkcję `post_sim`.
-- **Linia 159:** Pobierz symulator.
-- **Linia 160:** Jeśli go nie ma...
-- **Linia 161:** ...odeślij kod 404.
-- **Linia 162:** Odczytaj JSON z zapytania.
-- **Linia 163:** Jeśli to nie jest słownik...
-- **Linia 164:** ...odeślij kod 400.
-- **Linia 165:** Próbuj.
-- **Linia 166:** Ustaw wejścia symulatora. Pól niepodanych funkcja `get` da `None`, więc zostaną bez zmian.
-- **Linia 167:** Jeśli wartości są błędne...
+- **Linia 161:** Gdy przyjdzie POST na `/api/sim`...
+- **Linia 162:** ...uruchom funkcję `post_sim`.
+- **Linia 163:** Pobierz symulator.
+- **Linia 164:** Jeśli go nie ma...
+- **Linia 165:** ...odeślij kod 404.
+- **Linia 166:** Odczytaj JSON z zapytania.
+- **Linia 167:** Jeśli to nie jest słownik...
 - **Linia 168:** ...odeślij kod 400.
-- **Linia 169:** Odczytaj pole `button`.
-- **Linia 170:** Jeśli to `short` albo `long`...
-- **Linia 171:** ...naciśnij wirtualny przycisk. Parametr `long` jest prawdą dla długiego naciśnięcia.
-- **Linia 172:** Jeśli podano coś innego...
-- **Linia 173:** ...odeślij kod 400.
-- **Linia 174:** Jeśli zażądano resetu...
-- **Linia 175:** ...wykonaj go: `power` oznacza zanik zasilania, inna wartość reset zewnętrzny.
-- **Linia 176:** Poproś o szybki odczyt stanu.
-- **Linia 177:** Odeślij stan wirtualnej płytki.
+- **Linia 169:** Próbuj.
+- **Linia 170:** Ustaw wejścia symulatora. Pól niepodanych funkcja `get` da `None`, więc zostaną bez zmian.
+- **Linia 171:** Jeśli wartości są błędne...
+- **Linia 172:** ...odeślij kod 400.
+- **Linia 173:** Odczytaj pole `button`.
+- **Linia 174:** Jeśli to `short` albo `long`...
+- **Linia 175:** ...naciśnij wirtualny przycisk. Parametr `long` jest prawdą dla długiego naciśnięcia.
+- **Linia 176:** Jeśli podano coś innego...
+- **Linia 177:** ...odeślij kod 400.
+- **Linia 178:** Jeśli zażądano resetu...
+- **Linia 179:** ...wykonaj go: `power` oznacza zanik zasilania, inna wartość reset zewnętrzny.
+- **Linia 180:** Poproś o szybki odczyt stanu.
+- **Linia 181:** Odeślij stan wirtualnej płytki.
 
 ---
 

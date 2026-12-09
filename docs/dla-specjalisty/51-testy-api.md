@@ -57,211 +57,243 @@
 - **Linia 21:** Wyślij zapytanie `GET /off`.
 - **Linia 22:** Teraz wszystko musi być wyłączone.
 
+### `/on` przy jasności 0 %
+
+```python
+ 25  def test_on_at_zero_brightness_sets_full(client, device):
+ 26      _, sim = device
+ 27      client.post("/api/state", json={"on": False, "pwm": 0})
+ 28      r = client.get("/on")
+ 29      assert (r.json["on"], r.json["pwm"]) == (True, 100)
+ 30      assert (sim.on, sim.pwm) == (True, 100)
+ 31
+ 32
+ 33  def test_on_keeps_brightness(client, device):
+ 34      _, sim = device
+ 35      client.post("/api/state", json={"on": False, "pwm": 40})
+ 36      r = client.get("/on")
+ 37      assert (r.json["on"], r.json["pwm"]) == (True, 40)
+ 38      assert sim.pwm == 40
+```
+
+- **Linia 25:** Test: `/on` przy jasności 0 % ma zapalić diodę na 100 % (inaczej dioda by nie świeciła, np. gdy potencjometr jest skręcony do zera).
+- **Linia 26:** Pobierz symulator.
+- **Linia 27:** Wyłącz wyjście i ustaw jasność 0 %.
+- **Linia 28:** Wyślij zapytanie `GET /on`.
+- **Linia 29:** W odpowiedzi wyjście musi być włączone, a jasność 100 %.
+- **Linia 30:** To samo musi być w symulatorze.
+- **Linia 33:** Test: przy jasności innej niż 0 `/on` jej nie zmienia.
+- **Linia 34:** Pobierz symulator.
+- **Linia 35:** Wyłącz wyjście i ustaw jasność 40 %.
+- **Linia 36:** Wyślij zapytanie `GET /on`.
+- **Linia 37:** Wyjście włączone, jasność nadal 40 %.
+- **Linia 38:** Symulator też ma 40 %.
+
 ### Odczyt i zmiana stanu
 
 ```python
- 25  def test_get_state(client):
- 26      r = client.get("/api/state?refresh=1")
- 27      assert r.status_code == 200
- 28      data = r.json
- 29      for key in ("connected", "on", "pwm", "mode", "pot", "ldr", "temp", "alarm", "tlim", "uptime_s"):
- 30          assert key in data
- 31      assert data["connected"] is True
- 32      assert data["pot"] == 512
+ 41  def test_get_state(client):
+ 42      r = client.get("/api/state?refresh=1")
+ 43      assert r.status_code == 200
+ 44      data = r.json
+ 45      for key in ("connected", "on", "pwm", "mode", "pot", "ldr", "temp", "alarm", "tlim", "uptime_s"):
+ 46          assert key in data
+ 47      assert data["connected"] is True
+ 48      assert data["pot"] == 512
 ```
 
-- **Linia 25:** Test odczytu stanu.
-- **Linia 26:** Zapytaj o stan, wymuszając odczyt z układu.
-- **Linia 27:** Kod musi być 200.
-- **Linia 28:** Pobierz JSON z odpowiedzi.
-- **Linia 29:** Dla każdej wymaganej nazwy pola...
-- **Linia 30:** ...sprawdź, czy jest w odpowiedzi.
-- **Linia 31:** Połączenie musi istnieć.
-- **Linia 32:** Potencjometr musi mieć wartość startową symulatora.
+- **Linia 41:** Test odczytu stanu.
+- **Linia 42:** Zapytaj o stan, wymuszając odczyt z układu.
+- **Linia 43:** Kod musi być 200.
+- **Linia 44:** Pobierz JSON z odpowiedzi.
+- **Linia 45:** Dla każdej wymaganej nazwy pola...
+- **Linia 46:** ...sprawdź, czy jest w odpowiedzi.
+- **Linia 47:** Połączenie musi istnieć.
+- **Linia 48:** Potencjometr musi mieć wartość startową symulatora.
 
 ```python
- 35  def test_post_state(client, device):
- 36      _, sim = device
- 37      r = client.post("/api/state", json={"on": True, "pwm": 60, "tlim": 45})
- 38      assert r.status_code == 200
- 39      assert (r.json["on"], r.json["pwm"], r.json["tlim"]) == (True, 60, 45)
- 40      assert (sim.on, sim.pwm, sim.tlim) == (True, 60, 45)
- 41      r = client.post("/api/state", json={"mode": "auto"})
- 42      assert r.json["mode"] == "AUTO"
+ 51  def test_post_state(client, device):
+ 52      _, sim = device
+ 53      r = client.post("/api/state", json={"on": True, "pwm": 60, "tlim": 45})
+ 54      assert r.status_code == 200
+ 55      assert (r.json["on"], r.json["pwm"], r.json["tlim"]) == (True, 60, 45)
+ 56      assert (sim.on, sim.pwm, sim.tlim) == (True, 60, 45)
+ 57      r = client.post("/api/state", json={"mode": "auto"})
+ 58      assert r.json["mode"] == "AUTO"
 ```
 
-- **Linia 35:** Test zmiany stanu.
-- **Linia 36:** Pobierz symulator.
-- **Linia 37:** Wyślij zmianę trzech wartości.
-- **Linia 38:** Kod musi być 200.
-- **Linia 39:** Odpowiedź musi zawierać nowe wartości.
-- **Linia 40:** Symulator też musi je mieć.
-- **Linia 41:** Wyślij zmianę trybu małymi literami.
-- **Linia 42:** Tryb musi zostać rozpoznany i zamieniony na wielkie litery.
+- **Linia 51:** Test zmiany stanu.
+- **Linia 52:** Pobierz symulator.
+- **Linia 53:** Wyślij zmianę trzech wartości.
+- **Linia 54:** Kod musi być 200.
+- **Linia 55:** Odpowiedź musi zawierać nowe wartości.
+- **Linia 56:** Symulator też musi je mieć.
+- **Linia 57:** Wyślij zmianę trybu małymi literami.
+- **Linia 58:** Tryb musi zostać rozpoznany i zamieniony na wielkie litery.
 
 ### Błędne dane
 
 ```python
- 45  def test_post_state_validation(client):
- 46      assert client.post("/api/state", json={"pwm": 101}).status_code == 400
- 47      assert client.post("/api/state", json={"pwm": "60"}).status_code == 400
- 48      assert client.post("/api/state", json={"on": 1}).status_code == 400
- 49      assert client.post("/api/state", json={"mode": "FAST"}).status_code == 400
- 50      assert client.post("/api/state", json={"color": "red"}).status_code == 400
- 51      assert client.post("/api/state", data="xyz").status_code == 400
- 52      assert client.post("/api/state", json={}).status_code == 400
+ 61  def test_post_state_validation(client):
+ 62      assert client.post("/api/state", json={"pwm": 101}).status_code == 400
+ 63      assert client.post("/api/state", json={"pwm": "60"}).status_code == 400
+ 64      assert client.post("/api/state", json={"on": 1}).status_code == 400
+ 65      assert client.post("/api/state", json={"mode": "FAST"}).status_code == 400
+ 66      assert client.post("/api/state", json={"color": "red"}).status_code == 400
+ 67      assert client.post("/api/state", data="xyz").status_code == 400
+ 68      assert client.post("/api/state", json={}).status_code == 400
 ```
 
-- **Linia 45:** Test odrzucania złych danych. Każdy przypadek ma dać kod 400.
-- **Linia 46:** Jasność poza zakresem.
-- **Linia 47:** Jasność jako tekst.
-- **Linia 48:** Liczba zamiast prawdy lub fałszu.
-- **Linia 49:** Nieznany tryb.
-- **Linia 50:** Nieznane pole.
-- **Linia 51:** Dane niebędące JSON-em.
-- **Linia 52:** Pusty obiekt.
+- **Linia 61:** Test odrzucania złych danych. Każdy przypadek ma dać kod 400.
+- **Linia 62:** Jasność poza zakresem.
+- **Linia 63:** Jasność jako tekst.
+- **Linia 64:** Liczba zamiast prawdy lub fałszu.
+- **Linia 65:** Nieznany tryb.
+- **Linia 66:** Nieznane pole.
+- **Linia 67:** Dane niebędące JSON-em.
+- **Linia 68:** Pusty obiekt.
 
 ### Stan serwera i przycisk
 
 ```python
- 55  def test_health(client):
- 56      r = client.get("/api/health")
- 57      assert r.json["ok"] and r.json["connected"] and r.json["simulated"]
- 58      assert r.json["firmware"].startswith("0.9.0")
+ 71  def test_health(client):
+ 72      r = client.get("/api/health")
+ 73      assert r.json["ok"] and r.json["connected"] and r.json["simulated"]
+ 74      assert r.json["firmware"].startswith("0.10.0")
 ```
 
-- **Linia 55:** Test adresu `/api/health`.
-- **Linia 56:** Wyślij zapytanie.
-- **Linia 57:** Serwer działa, ma połączenie i jest w trybie symulacji.
-- **Linia 58:** Wersja firmware zaczyna się od `0.9.0`.
+- **Linia 71:** Test adresu `/api/health`.
+- **Linia 72:** Wyślij zapytanie.
+- **Linia 73:** Serwer działa, ma połączenie i jest w trybie symulacji.
+- **Linia 74:** Wersja firmware zaczyna się od `0.10.0`.
 
 ```python
- 61  def test_local_button_reaches_state(client, device):
- 62      dev, sim = device
- 63      client.get("/off")
- 64      sim.press_button()
- 65      assert wait_for(lambda: dev.snapshot()["on"] is True)
- 66      assert any(e["text"] == "EVT BTN on=1" for e in client.get("/api/log").json)
+ 77  def test_local_button_reaches_state(client, device):
+ 78      dev, sim = device
+ 79      client.get("/off")
+ 80      sim.press_button()
+ 81      assert wait_for(lambda: dev.snapshot()["on"] is True)
+ 82      assert any(e["text"] == "EVT BTN on=1" for e in client.get("/api/log").json)
 ```
 
-- **Linia 61:** Test: naciśnięcie przycisku dociera do serwera.
-- **Linia 62:** Pobierz oba obiekty.
-- **Linia 63:** Wyłącz wyjście.
-- **Linia 64:** Naciśnij wirtualny przycisk.
-- **Linia 65:** Poczekaj, aż stan w serwerze się zmieni.
-- **Linia 66:** W dzienniku musi być wpis o zdarzeniu. `any` sprawdza, czy pasuje choć jeden wpis.
+- **Linia 77:** Test: naciśnięcie przycisku dociera do serwera.
+- **Linia 78:** Pobierz oba obiekty.
+- **Linia 79:** Wyłącz wyjście.
+- **Linia 80:** Naciśnij wirtualny przycisk.
+- **Linia 81:** Poczekaj, aż stan w serwerze się zmieni.
+- **Linia 82:** W dzienniku musi być wpis o zdarzeniu. `any` sprawdza, czy pasuje choć jeden wpis.
 
 ### Wirtualna płytka
 
 ```python
- 69  def test_sim_endpoints(client, device):
- 70      dev, _ = device
- 71      r = client.post("/api/sim", json={"ldr": 700, "temp": 23.5})
- 72      assert r.status_code == 200 and r.json["ldr"] == 700
- 73      assert wait_for(lambda: dev.snapshot()["ldr"] == 700 and dev.snapshot()["temp"] == 23.5)
- 74      assert client.post("/api/sim", json={"button": "double"}).status_code == 400
+ 85  def test_sim_endpoints(client, device):
+ 86      dev, _ = device
+ 87      r = client.post("/api/sim", json={"ldr": 700, "temp": 23.5})
+ 88      assert r.status_code == 200 and r.json["ldr"] == 700
+ 89      assert wait_for(lambda: dev.snapshot()["ldr"] == 700 and dev.snapshot()["temp"] == 23.5)
+ 90      assert client.post("/api/sim", json={"button": "double"}).status_code == 400
 ```
 
-- **Linia 69:** Test adresów `/api/sim`.
-- **Linia 70:** Pobierz obiekt `Device`.
-- **Linia 71:** Ustaw fotorezystor i temperaturę.
-- **Linia 72:** Kod musi być 200, a wartość się zgadzać.
-- **Linia 73:** Poczekaj, aż nowe wartości dotrą do serwera.
-- **Linia 74:** Nieznany rodzaj naciśnięcia ma dać kod 400.
+- **Linia 85:** Test adresów `/api/sim`.
+- **Linia 86:** Pobierz obiekt `Device`.
+- **Linia 87:** Ustaw fotorezystor i temperaturę.
+- **Linia 88:** Kod musi być 200, a wartość się zgadzać.
+- **Linia 89:** Poczekaj, aż nowe wartości dotrą do serwera.
+- **Linia 90:** Nieznany rodzaj naciśnięcia ma dać kod 400.
 
 ### Strumień zdarzeń
 
 ```python
- 77  def test_sse_init_and_updates(client):
- 78      r = client.get("/api/events", buffered=False)
- 79      assert r.mimetype == "text/event-stream"
- 80      chunks = r.response
- 81      first = next(chunks).decode()
- 82      assert first.startswith("event: init\n")
- 83      init = json.loads(first.split("data: ", 1)[1])
- 84      assert init["simulated"] is True and "state" in init
- 85      client.post("/api/state", json={"pwm": 33})
- 86      for _ in range(20):
- 87          chunk = next(chunks).decode()
- 88          if chunk.startswith("event: state") and '"pwm": 33' in chunk:
- 89              break
- 90      else:
- 91          raise AssertionError("brak zdarzenia state z pwm=33")
- 92      r.close()
+ 93  def test_sse_init_and_updates(client):
+ 94      r = client.get("/api/events", buffered=False)
+ 95      assert r.mimetype == "text/event-stream"
+ 96      chunks = r.response
+ 97      first = next(chunks).decode()
+ 98      assert first.startswith("event: init\n")
+ 99      init = json.loads(first.split("data: ", 1)[1])
+100      assert init["simulated"] is True and "state" in init
+101      client.post("/api/state", json={"pwm": 33})
+102      for _ in range(20):
+103          chunk = next(chunks).decode()
+104          if chunk.startswith("event: state") and '"pwm": 33' in chunk:
+105              break
+106      else:
+107          raise AssertionError("brak zdarzenia state z pwm=33")
+108      r.close()
 ```
 
-- **Linia 77:** Test strumienia SSE.
-- **Linia 78:** Otwórz strumień bez buforowania.
-- **Linia 79:** Typ odpowiedzi musi oznaczać strumień zdarzeń.
-- **Linia 80:** Pobierz iterator, czyli obiekt dający kolejne kawałki odpowiedzi.
-- **Linia 81:** Odczytaj pierwszy kawałek i zamień bajty na tekst.
-- **Linia 82:** Musi to być wiadomość `init`.
-- **Linia 83:** Odetnij część od `data: ` i zamień JSON na obiekt.
-- **Linia 84:** Sprawdź zawartość tej wiadomości.
-- **Linia 85:** Zmień jasność, co powinno wywołać wiadomość.
-- **Linia 86:** Sprawdź najwyżej 20 kolejnych kawałków.
-- **Linia 87:** Odczytaj kawałek.
-- **Linia 88:** Jeśli to wiadomość o stanie z oczekiwaną jasnością...
-- **Linia 89:** ...przerwij pętlę, sukces.
-- **Linia 90:** Gałąź `else` pętli wykona się tylko, gdy nie było `break`:
-- **Linia 91:** Zgłoś błąd testu.
-- **Linia 92:** Zamknij strumień.
+- **Linia 93:** Test strumienia SSE.
+- **Linia 94:** Otwórz strumień bez buforowania.
+- **Linia 95:** Typ odpowiedzi musi oznaczać strumień zdarzeń.
+- **Linia 96:** Pobierz iterator, czyli obiekt dający kolejne kawałki odpowiedzi.
+- **Linia 97:** Odczytaj pierwszy kawałek i zamień bajty na tekst.
+- **Linia 98:** Musi to być wiadomość `init`.
+- **Linia 99:** Odetnij część od `data: ` i zamień JSON na obiekt.
+- **Linia 100:** Sprawdź zawartość tej wiadomości.
+- **Linia 101:** Zmień jasność, co powinno wywołać wiadomość.
+- **Linia 102:** Sprawdź najwyżej 20 kolejnych kawałków.
+- **Linia 103:** Odczytaj kawałek.
+- **Linia 104:** Jeśli to wiadomość o stanie z oczekiwaną jasnością...
+- **Linia 105:** ...przerwij pętlę, sukces.
+- **Linia 106:** Gałąź `else` pętli wykona się tylko, gdy nie było `break`:
+- **Linia 107:** Zgłoś błąd testu.
+- **Linia 108:** Zamknij strumień.
 
 ### Brak układu
 
 ```python
- 95  def test_offline_returns_503(offline_client):
- 96      assert offline_client.get("/on").status_code == 503
- 97      assert offline_client.post("/api/state", json={"on": True}).status_code == 503
- 98      r = offline_client.get("/api/state")
- 99      assert r.status_code == 200 and r.json["connected"] is False
-100      assert offline_client.get("/api/health").json["connected"] is False
-101      assert offline_client.get("/api/sim").status_code == 404
+111  def test_offline_returns_503(offline_client):
+112      assert offline_client.get("/on").status_code == 503
+113      assert offline_client.post("/api/state", json={"on": True}).status_code == 503
+114      r = offline_client.get("/api/state")
+115      assert r.status_code == 200 and r.json["connected"] is False
+116      assert offline_client.get("/api/health").json["connected"] is False
+117      assert offline_client.get("/api/sim").status_code == 404
 ```
 
-- **Linia 95:** Test zachowania bez układu.
-- **Linia 96:** `/on` ma dać kod 503.
-- **Linia 97:** Zmiana stanu też.
-- **Linia 98:** Odczyt ostatniego stanu działa...
-- **Linia 99:** ...i pokazuje brak połączenia.
-- **Linia 100:** Adres `/api/health` pokazuje to samo.
-- **Linia 101:** Adres symulacji poza trybem symulacji daje kod 404.
+- **Linia 111:** Test zachowania bez układu.
+- **Linia 112:** `/on` ma dać kod 503.
+- **Linia 113:** Zmiana stanu też.
+- **Linia 114:** Odczyt ostatniego stanu działa...
+- **Linia 115:** ...i pokazuje brak połączenia.
+- **Linia 116:** Adres `/api/health` pokazuje to samo.
+- **Linia 117:** Adres symulacji poza trybem symulacji daje kod 404.
 
 ### Śmieci na łączu
 
 ```python
-104  def test_stale_and_broken_lines_are_skipped(device):
-105      dev, _ = device
-106      # Urwana linia z otwarcia portu w trakcie nadawania i spóźnione PONG
-107      dev._responses.put(parse_line("OT reset=POR ver=0.9.0"))
-108      original_write = dev.transport.write_line
-109
-110      def write_with_noise(line):
-111          original_write(line)
-112          dev._responses.put(parse_line("PONG"))
-113
-114      dev.transport.write_line = write_with_noise
-115      try:
-116          assert dev.command("VER").name.startswith("0.9.0")
-117          assert dev.command("ON").fields == {"on": "1"}
-118      finally:
-119          dev.transport.write_line = original_write
+120  def test_stale_and_broken_lines_are_skipped(device):
+121      dev, _ = device
+122      # Urwana linia z otwarcia portu w trakcie nadawania i spóźnione PONG
+123      dev._responses.put(parse_line("OT reset=POR ver=0.10.0"))
+124      original_write = dev.transport.write_line
+125
+126      def write_with_noise(line):
+127          original_write(line)
+128          dev._responses.put(parse_line("PONG"))
+129
+130      dev.transport.write_line = write_with_noise
+131      try:
+132          assert dev.command("VER").name.startswith("0.10.0")
+133          assert dev.command("ON").fields == {"on": "1"}
+134      finally:
+135          dev.transport.write_line = original_write
 ```
 
-- **Linia 104:** Test: urwane i spóźnione linie są pomijane.
-- **Linia 105:** Pobierz obiekt `Device`.
-- **Linia 106:** Komentarz: symulujemy urwaną linię z otwarcia portu w trakcie nadawania oraz spóźnione `PONG`.
-- **Linia 107:** Włóż urwaną linię do kolejki odpowiedzi.
-- **Linia 108:** Zapamiętaj oryginalną metodę wysyłania.
-- **Linia 110:** Nowa metoda wysyłania, która dokłada zakłócenie.
-- **Linia 111:** Wyślij naprawdę.
-- **Linia 112:** Dorzuć do kolejki fałszywe `PONG`.
-- **Linia 114:** Podmień metodę w obiekcie łącza.
-- **Linia 115:** Próbuj, a na końcu posprzątaj.
-- **Linia 116:** Komenda `VER` mimo śmieci dostaje właściwą odpowiedź.
-- **Linia 117:** Komenda `ON` także.
-- **Linia 118:** Na końcu, także przy błędzie:
-- **Linia 119:** Przywróć oryginalną metodę.
+- **Linia 120:** Test: urwane i spóźnione linie są pomijane.
+- **Linia 121:** Pobierz obiekt `Device`.
+- **Linia 122:** Komentarz: symulujemy urwaną linię z otwarcia portu w trakcie nadawania oraz spóźnione `PONG`.
+- **Linia 123:** Włóż urwaną linię do kolejki odpowiedzi.
+- **Linia 124:** Zapamiętaj oryginalną metodę wysyłania.
+- **Linia 126:** Nowa metoda wysyłania, która dokłada zakłócenie.
+- **Linia 127:** Wyślij naprawdę.
+- **Linia 128:** Dorzuć do kolejki fałszywe `PONG`.
+- **Linia 130:** Podmień metodę w obiekcie łącza.
+- **Linia 131:** Próbuj, a na końcu posprzątaj.
+- **Linia 132:** Komenda `VER` mimo śmieci dostaje właściwą odpowiedź.
+- **Linia 133:** Komenda `ON` także.
+- **Linia 134:** Na końcu, także przy błędzie:
+- **Linia 135:** Przywróć oryginalną metodę.
 
 ---
 
