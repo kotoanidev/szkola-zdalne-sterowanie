@@ -15,6 +15,7 @@ Zostało:
 1. **Potencjometr P1:** brak odczytu (`pot=0`, brak `EVT POT`) – sprawdzić pomarańczowy przewód POT → PA0 (`docs/sprzet.md`, rozdz. 6).
 2. **Raspberry Pi** – kroki 0–7 poniżej: ustalenia z drugą grupą, dostęp SSH, `-Akcja Wgraj`, weryfikacja z komputera ucznia, autostart.
 3. Wyniki z Raspberry Pi do `docs/sprawozdania/etap3.md`, przypięcie wersji bibliotek w `server/requirements.txt` (CLAUDE.md), `.docx` sprawozdania.
+4. **Tailscale** (dodane 09.12.2026): zdalny dostęp do Raspberry Pi z laptopa spoza szkolnej sieci – krok 11; najpierw zgoda prowadzącego.
 
 ## Raspberry Pi jest wspólne z inną grupą
 
@@ -175,3 +176,45 @@ Nazwy usługi i pliku ustawień są tylko nasze, więc nie kolidują z projektem
 | strona nie otwiera się z innego komputera | ten sam adres sieci, izolacja urządzeń / blokada portu – do prowadzącego; na Raspberry Pi `curl http://localhost:[PORT]/api/health` |
 | `pip install` kończy się błędem sieci | brak internetu na Raspberry Pi – zapytać prowadzącego (krok 0) |
 | skrypt SSH: „Nie udalo sie dodac klucza” | adres, nazwa konta, hasło; czy na Raspberry Pi działa SSH |
+
+## 11. Zdalny dostęp przez Tailscale – praca z laptopa spoza szkolnej sieci
+
+Laptop, na którym powstaje kod, nie ma gniazda Ethernet i pracuje np. na hotspocie z telefonu, więc nie widzi Raspberry Pi w szkolnym LAN-ie. Tailscale łączy oba urządzenia w prywatną sieć: Raspberry Pi samo łączy się z Tailscale (połączenie wychodzące), więc w szkolnej zaporze nic nie trzeba otwierać, a malinka nie jest widoczna publicznie w internecie – tylko z urządzeń na naszym koncie Tailscale.
+
+**Warunki – przed instalacją:**
+- zgoda prowadzącego (to tunel wychodzący ze szkolnej sieci),
+- Raspberry Pi ma dostęp do internetu (krok 0),
+- konto Tailscale (darmowe, np. logowanie przez GitHub),
+- na wspólnym koncie: zgoda drugiej grupy, zwłaszcza na `autostart`.
+
+**Instalacja na Raspberry Pi** – z komputera szkolnego, po krokach 2 i 4 (bez `sudo`, nic poza katalogiem `~/szkola-zdalne-sterowanie`):
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wgraj
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Wykonaj -Polecenie "bash ~/szkola-zdalne-sterowanie/server/deploy/tailscale.sh start"
+```
+
+- `start` pobiera Tailscale (ze sprawdzeniem sumy SHA-256) do `~/szkola-zdalne-sterowanie/tailscale/`, uruchamia `tailscaled` w trybie userspace i wypisuje link logowania. Otwórz go (np. w telefonie) i zaloguj się na nasze konto Tailscale; polecenie kończy się po zalogowaniu.
+- Urządzenie dostaje nazwę `zdalne-sterowanie` i włączone Tailscale SSH (`--ssh`) – logowanie bez kluczy i haseł, dostęp mają tylko urządzenia z naszego konta.
+- `tailscale.sh autostart` – wpis `@reboot` w crontab, żeby Tailscale wstawał po restarcie malinki (inaczej po restarcie trzeba znów `start` z komputera szkolnego).
+- `tailscale.sh status` – stan i adres `100.x.y.z`; `stop` – zatrzymanie; `usun` – wylogowanie urządzenia, usunięcie wpisu z crontab i katalogu.
+
+**Laptop (Fedora):**
+
+```bash
+sudo dnf install tailscale
+sudo systemctl enable --now tailscaled
+sudo tailscale up                                     # to samo konto Tailscale co malinka
+ssh KONTO@zdalne-sterowanie                           # Tailscale SSH
+curl http://zdalne-sterowanie:5000/api/health         # serwer projektu
+```
+
+Jeśli `ssh` wypisze link – otwórz go i potwierdź logowanie (tryb `check` w polityce dostępu Tailscale).
+
+**Jeszcze niesprawdzone (09.12.2026):** skrypt nie był uruchomiony na Raspberry Pi. Nie wiemy, czy szkolna sieć przepuszcza Tailscale i czy Tailscale SSH działa, gdy `tailscaled` pracuje bez roota (powinno – wtedy tylko na konto, na którym działa). Jeśli `ssh` nie zadziała, wyłącz Tailscale SSH – połączenia na port 22 trafią wtedy do zwykłego serwera SSH malinki:
+
+```
+cd ~/szkola-zdalne-sterowanie && tailscale/bin/tailscale --socket=tailscale/tailscaled.sock set --ssh=false
+```
+
+Adresu `100.x.y.z` i nazwy konta nie zapisujemy w repozytorium.

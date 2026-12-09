@@ -43,3 +43,6 @@ desktop.ini
 !.vscode/c_cpp_properties.json
 !.vscode/tasks.json
 .idea/
+
+# Tailscale na Raspberry Pi (server/deploy/tailscale.sh)
+/tailscale/

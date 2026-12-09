@@ -54,7 +54,8 @@ Na Raspberry Pi jest projekt innej grupy. Agent łączy się z nim przez SSH tyl
 - pracujemy tylko na swoim koncie albo w `~/szkola-zdalne-sterowanie`; cudzych plików, usług i procesów nie ruszamy,
 - `sudo`, `apt`, restart, zatrzymanie cudzego serwera, zmiany w `/etc` i instalacja usługi – tylko po wyraźnej zgodzie użytkownika w czacie (na wspólnym koncie `sudo` może działać bez hasła),
 - port szeregowy zawsze przez `SERIAL_PORT=/dev/serial/by-id/usb-FTDI_FT232R_USB_UART_...` naszej płytki, nigdy autowykrywanie (mogłoby otworzyć konwerter drugiej grupy),
-- adresu IP i nazwy konta na Raspberry Pi nie zapisujemy w repozytorium.
+- adresu IP i nazwy konta na Raspberry Pi nie zapisujemy w repozytorium,
+- z laptopa spoza szkolnej sieci: Tailscale bez roota w katalogu repozytorium na malince (`server/deploy/tailscale.sh`, `docs/etap3-uruchomienie.md`, krok 11) – instalacja dopiero po zgodzie prowadzącego.
 
 ## Konwencje kodu
 

@@ -289,7 +289,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\github-tymczasowo.ps1 -Akcja Wyloguj   # ZAWSZE na koniec
 ```
 
-Dostęp SSH do Raspberry Pi (także dla agenta Claude Code) działa na tej samej zasadzie: tymczasowy klucz tylko w `%TEMP%`, hasło wpisywane raz przez osobę z zespołu, a przy wylogowaniu klucz znika z komputera i z Raspberry Pi. Raspberry Pi jest wspólne z inną grupą – zasady w [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md).
+Dostęp SSH do Raspberry Pi (także dla agenta Claude Code) działa na tej samej zasadzie: tymczasowy klucz tylko w `%TEMP%`, hasło wpisywane raz przez osobę z zespołu, a przy wylogowaniu klucz znika z komputera i z Raspberry Pi. Raspberry Pi jest wspólne z inną grupą – zasady w [docs/etap3-uruchomienie.md](docs/etap3-uruchomienie.md). Spoza szkolnej sieci (laptop bez Ethernetu) łączymy się przez Tailscale bez roota: `server/deploy/tailscale.sh`, krok 11 tego dokumentu.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\rpi-tymczasowo.ps1 -Akcja Zaloguj -Adres ADRES -Uzytkownik KONTO

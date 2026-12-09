@@ -212,6 +212,7 @@ Do ustalenia:
 - Potencjometr P1 na płytce ATB: po przepięciu przewodu na PA0 (02.12.2026) brak odczytu – docs/sprzet.md, rozdz. 6.
 - Sterownik USBasp na komputerze szkolnym i to, który avrdude (8.0 czy 5.10) z nim współpracuje.
 - Forma i termin oddawania sprawozdań (wydruk / plik; czy w dniu terminu etapu).
+- Zgoda prowadzącego na zdalny dostęp do Raspberry Pi przez Tailscale (praca z laptopa spoza szkolnej sieci; docs/etap3-uruchomienie.md, krok 11).
 
 Ustalone:
 - Czujnik temperatury: DS18B20 z płytki ATB (18.11.2026).
