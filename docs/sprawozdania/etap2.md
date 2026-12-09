@@ -43,12 +43,19 @@ Komputer łączy się z płytką jednym kablem USB. Układ FT232RL na płytce za
 Wejście PA1 / ADC1 jest zarezerwowane dla fotorezystora, który dołożymy w etapie 4 (tryb AUTO). W etapie 2 nie był podłączony, dlatego odczyt `ldr` wynosił 0.
 
 ```
- Komputer --USB--> [ATB 1.05: FT232RL] --UART 9600 8N1 (JP6, JP7)--> ATmega32A @ 11,0592 MHz
-                                                                      +-- PD5 (PWM) --> LED8
-                                                                      +-- PC0       --> LED1 (status)
-                                                                      +-- PD2       <-- K1
-                                                                      +-- PA0 (ADC) <-- P1
-                                                                      +-- PD3       <-> DS18B20
+ Komputer – terminal 9600 bps 8N1
+       │ kabel USB: zasilanie, port szeregowy, programator
+ ┌─────┴────────────┐          ┌──────────────────────────────────────┐
+ │ FT232RL          │          │ ATmega32A-PU (DIP-40)                │
+ │ na płytce ATB    │          │ kwarc 11,0592 MHz                    │
+ │                  │   JP7    │                                      │
+ │              TXD ├─────────>┤ 14 PD0/RXD               PD5/OC1A 19 ├──> LED8 – dioda główna (PWM)
+ │              RXD ├<─────────┤ 15 PD1/TXD               PC0      22 ├──> LED1 – dioda statusu
+ │ VCCIO: TTL (5 V) │   JP6    │                          PD2      16 ├<── K1 (KEY1)
+ └──────────────────┘          │                          PA0/ADC0 40 ├<── potencjometr P1
+                               │                          PD3      17 ├<─> DS18B20 (1-Wire)
+                               │                          PA1/ADC1 39 ├<── fotorezystor (etap 4)
+                               └──────────────────────────────────────┘
 ```
 
 ## 4. Kluczowy fragment kodu / Konfiguracja

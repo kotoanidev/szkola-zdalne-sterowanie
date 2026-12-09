@@ -5,7 +5,7 @@ Projekt zespołowy z przedmiotu *Pracownia Urządzeń Techniki Komputerowej*.
 
 ![MCU](https://img.shields.io/badge/MCU-ATmega32A%20(ATB%201.05)-1f6feb)
 ![Serwer](https://img.shields.io/badge/serwer-Raspberry%20Pi%20%2B%20Flask-c51a4a)
-![Status](https://img.shields.io/badge/status-etap%203%20w%20toku-yellow)
+![Status](https://img.shields.io/badge/status-etapy%201%E2%80%933%20zako%C5%84czone-brightgreen)
 ![Licencja](https://img.shields.io/badge/licencja-wszelkie%20prawa%20zastrze%C5%BCone-lightgrey)
 
 > Repozytorium jest publiczne wyłącznie do wglądu. Kopiowanie i wykorzystywanie kodu bez zgody autorów jest zabronione – patrz [LICENSE](LICENSE).
@@ -54,7 +54,7 @@ Realizujemy **wariant zaawansowany**. Oprócz wymaganego włączania i wyłącza
 |---|---|---|---|
 | Minimum | Sterowanie diodą z kodu (GPIO, DDRx/PORTx) | 1 | ✅ sprawdzone na sprzęcie |
 | Minimum | Komendy `1` / `0` przez UART z terminala | 2 | ✅ sprawdzone na sprzęcie |
-| Minimum | Serwer Flask: `/on`, `/off` przez sieć LAN | 3 | 🧪 kod gotowy |
+| Minimum | Serwer Flask: `/on`, `/off` przez sieć LAN | 3 | ✅ `/on`, `/off` na płytce ATB; pełny łańcuch HTTP → UART także w emulacji |
 | Minimum | Strona WWW: Włącz / Wyłącz / Stan, testy, pomiary | 4 | 🧪 kod gotowy |
 | R1 | PWM jasności z płynnym przejściem (Timer1) | 1 | ✅ sprawdzone na sprzęcie |
 | R2 | Programowy debouncing przycisku (takt 1 ms, Timer2) | 1 | ✅ sprawdzone na sprzęcie |
@@ -62,10 +62,10 @@ Realizujemy **wariant zaawansowany**. Oprócz wymaganego włączania i wyłącza
 | R4 | Pomiary: potencjometr, fotorezystor (ADC), temperatura (DS18B20) | 2 | ✅ potencjometr i DS18B20 na sprzęcie; fotorezystor w etapie 4 |
 | R5 | Tryb AUTO (jasność według oświetlenia) | 4 | 🧪 kod gotowy |
 | R6 | Watchdog i przywracanie stanu z EEPROM | 2 | ✅ stan z EEPROM na sprzęcie; watchdog 🧪 |
-| R7 | Wykrywanie konwertera, ponowne łączenie, API JSON | 3 | 🧪 kod gotowy |
-| R8 | Tryb symulacji bez sprzętu i testy pytest | 3 | 🧪 kod gotowy |
+| R7 | Wykrywanie konwertera, ponowne łączenie, API JSON | 3 | ✅ sprawdzone na sprzęcie |
+| R8 | Tryb symulacji bez sprzętu i testy pytest | 3 | ✅ testy na Windows i Linuksie (43 z 43 z simavr) |
 | R9 | Interfejs WWW na żywo (SSE), responsywny | 4 | 🧪 kod gotowy |
-| R10 | Autostart serwera (systemd) | 3 | 🧪 plik usługi gotowy |
+| R10 | Autostart serwera (systemd) | 3 | 🧪 plik usługi gotowy i sprawdzony (`systemd-analyze verify`) |
 | R11 | Alarm przekroczenia temperatury | 4 | 🧪 kod gotowy |
 
 ✅ – sprawdzone na sprzęcie; 🧪 – kod gotowy i sprawdzony w symulacji (simavr, testy automatyczne), czeka na test na sprzęcie.
@@ -113,8 +113,8 @@ sequenceDiagram
 | Etap | Zakres | Termin | Status |
 |---|---|---|---|
 | 1 | Układ bazowy: ATmega8 + GPIO | **04.11.2026** | ✅ zakończony |
-| 2 | Komunikacja szeregowa UART (od tego etapu płytka ATB) | **18.11.2026** | ✅ zaliczony |
-| 3 | Mostek sieciowy: Raspberry Pi 5 + Flask | **09.12.2026** | ⏳ w toku – [kroki](docs/etap3-uruchomienie.md) |
+| 2 | Komunikacja szeregowa UART (od tego etapu płytka ATB) | **18.11.2026** | ✅ zaliczony – [sprawozdanie](docs/sprawozdania/etap2.md) |
+| 3 | Mostek sieciowy: Raspberry Pi 5 + Flask | **09.12.2026** | ✅ zakończony – [sprawozdanie](docs/sprawozdania/etap3.md), [kroki na Raspberry Pi](docs/etap3-uruchomienie.md) |
 | 4 | Interfejs WWW, testy, dokumentacja | **13.01.2027** | ⏳ |
 
 Szczegóły (zadania, przeglądy, ryzyka): [docs/PLAN_PROJEKTU.md](docs/PLAN_PROJEKTU.md), wersja do oddania: `docs/PLAN_PROJEKTU.docx`.

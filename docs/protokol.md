@@ -1,6 +1,6 @@
 # Protokół UART i API HTTP
 
-> **Status:** wersja 0.10 – zaimplementowana w firmware 0.10.0 (ATmega32A na płytce ATB 1.05) i serwerze, sprawdzona w symulatorze simavr; czeka na test na sprzęcie. Zmiana względem 0.9: temperatura z czujnika DS18B20 i wartość `temp=ERR` przy braku odczytu.
+> **Status:** wersja 0.10 – zaimplementowana w firmware 0.10.0 (ATmega32A na płytce ATB 1.05) i serwerze; sprawdzona na płytce ATB w etapach 2 i 3 oraz w simavr (`docs/sprawozdania/etap2.md`, `etap3.md`). Zmiana względem 0.9: temperatura z czujnika DS18B20 i wartość `temp=ERR` przy braku odczytu.
 > Ten plik jest jedynym źródłem prawdy: każda zmiana oznacza aktualizację firmware, serwera i testów w tym samym commicie.
 
 ## 1. Warstwa fizyczna UART
