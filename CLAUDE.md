@@ -20,7 +20,7 @@ Zespół:
 
 ## Zasada nr 1: nie zgaduj, tylko pytaj
 
-Jeśli czegoś nie wiesz, zatrzymaj się i zapytaj użytkownika. Dotyczy to zwłaszcza:
+Faktów, których nie ma w repozytorium, nie zgaduj – zatrzymaj się i zapytaj użytkownika. Dotyczy to zwłaszcza:
 - parametrów sprzętu: fusebitów i taktowania ATmega32A, polaryzacji diod i stanu zworek płytki ATB, systemu i podłączenia do sieci Raspberry Pi 5,
 - przypisania pinów innego niż w `docs/sprzet.md`,
 - adresów IP, nazw i zasad sieci szkolnej,
@@ -98,17 +98,17 @@ Front-end:
 
 - Repozytorium: https://github.com/kotoanidev/szkola-zdalne-sterowanie (publiczne, wszelkie prawa zastrzeżone – `LICENSE`).
 - Autor commitów: adres noreply GitHuba (`317747506+kotoanidev@users.noreply.github.com`), żeby prywatny e-mail nie był publiczny.
-- `main` zawsze działa. Prace prowadzimy na gałęziach `etapN-krotki-opis`, następnie PR z listą kontrolną, przegląd Wiktora i merge.
+- `main` zawsze działa. Prace prowadzimy na gałęziach `etapN-krotki-opis`, a na komputerze domowym na jednej gałęzi `pelny-kod`; do `main` trafiają przez PR z listą kontrolną, przegląd Wiktora i merge.
 - Commity po polsku, krótko, w trybie rozkazującym (np. „Dodaj obsługę UART”).
 - Przed commitem: `make` w `firmware/` bez ostrzeżeń, a od etapu 3 także `pytest` w `server/`.
-- Commit i push tylko na prośbę użytkownika.
+- Commit i push tylko na prośbę użytkownika, bo repozytorium jest publiczne. Wyjątek: na komputerze domowym, na gałęzi `pelny-kod`, commit i push po każdej istotnej zmianie bez pytania (komputer szkolny pobiera kod przez `git pull`). Merge do `main` i PR tylko na prośbę.
 
 ## Polecenia
 
 ```
 cd firmware
 make             # kompilacja -> build/firmware.hex
-make flash       # wgranie przez USBasp
+make clean flash F_CPU=11059200UL  # wgranie na płytkę ATB przez USBasp (kwarc 11,0592 MHz)
 make check       # test programatora (sygnatura)
 make read-fuses  # odczyt fusebitów (tylko odczyt)
 make toolchain   # który avr-gcc / avrdude jest używany

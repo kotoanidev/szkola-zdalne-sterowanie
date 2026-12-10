@@ -302,7 +302,7 @@ Pobieranie zmian (`git pull`) z publicznego repozytorium nie wymaga logowania. T
 
 | Zasada | Opis |
 |---|---|
-| Gałęzie | `main` zawsze działa; prace na `etapN-krotki-opis` |
+| Gałęzie | `main` zawsze działa; prace na `etapN-krotki-opis`, na komputerze domowym na jednej gałęzi `pelny-kod` |
 | Pull Requesty | każda większa zmiana przez PR z listą kontrolną → przegląd Wiktora → merge |
 | Commity | po polsku, krótko, w trybie rozkazującym („Dodaj obsługę UART”) |
 | Komentarze w kodzie | minimalne, po polsku; opis rozwiązań w `docs/` |
