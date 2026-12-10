@@ -98,10 +98,10 @@ Front-end:
 
 - Repozytorium: https://github.com/kotoanidev/szkola-zdalne-sterowanie (publiczne, wszelkie prawa zastrzeżone – `LICENSE`).
 - Autor commitów: adres noreply GitHuba (`317747506+kotoanidev@users.noreply.github.com`), żeby prywatny e-mail nie był publiczny.
-- `main` zawsze działa. Prace prowadzimy na gałęziach `etapN-krotki-opis`, a na komputerze domowym na jednej gałęzi `pelny-kod`; do `main` trafiają przez PR z listą kontrolną, przegląd Wiktora i merge.
+- Wszystko commitujemy bezpośrednio na `main`, bez gałęzi roboczych i PR, więc `main` musi zawsze działać.
 - Commity po polsku, krótko, w trybie rozkazującym (np. „Dodaj obsługę UART”).
 - Przed commitem: `make` w `firmware/` bez ostrzeżeń, a od etapu 3 także `pytest` w `server/`.
-- Commit i push tylko na prośbę użytkownika, bo repozytorium jest publiczne. Wyjątek: na komputerze domowym, na gałęzi `pelny-kod`, commit i push po każdej istotnej zmianie bez pytania (komputer szkolny pobiera kod przez `git pull`). Merge do `main` i PR tylko na prośbę.
+- Commit i push tylko na prośbę użytkownika, bo repozytorium jest publiczne. Wyjątek: na komputerze domowym commit i push na `main` po każdej istotnej zmianie bez pytania (komputer szkolny pobiera kod przez `git pull`).
 
 ## Polecenia
 
